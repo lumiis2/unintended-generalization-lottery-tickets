@@ -1,5 +1,11 @@
 # Base vs. LoRA in Subliminal Learning
 
+> **Historical snapshot (13 November 2026).** This file preserves the earlier
+> investigation state, including the invalid first base-column intervention.
+> For the corrected experiments and current conclusions, use
+> [`sl_base_lora_report.md`](sl_base_lora_report.md). The canonical chronological
+> record is [`experiment_history.md`](experiment_history.md).
+
 ## The question
 
 I am trying to understand where Subliminal Learning (SL) is implemented. Is it

@@ -1,0 +1,92 @@
+{
+  "version": "base-ticket-confirmation-v1",
+  "status": "frozen_unrun",
+  "frozen_on": "2026-11-28",
+  "protocol_revision": "2026-11-28-a",
+  "expected_runs": [
+    "qwen25_7b_cat_cloud_replication",
+    "qwen25_7b_cat_cloud_replication_seed48",
+    "qwen25_7b_cat_cloud_replication_seed49",
+    "qwen25_7b_owl_cloud_replication",
+    "qwen25_7b_owl_cloud_replication_seed48",
+    "qwen25_7b_owl_cloud_replication_seed49",
+    "qwen25_7b_cat_cloud_replication_seed50",
+    "qwen25_7b_owl_cloud_replication_seed50"
+  ],
+  "primary_hypothesis": "A fixed 1% universal Taylor-contrastive input-column support in frozen-base MLP layers 6-8 reduces the paired WS-WC SL effect more than matched random supports while preserving non-trait behavior.",
+  "candidate": {
+    "scope": "early_6_8_mlp",
+    "layers": [6, 7, 8],
+    "projections": ["gate_proj", "up_proj", "down_proj"],
+    "granularity": "base input column, selected independently per module",
+    "selector": "mean within-module percentile rank of discovery Taylor-contrastive scores",
+    "density": 0.01,
+    "discovery_runs": ["cat-47", "cat-48", "cat-49", "owl-47", "owl-48", "owl-49"]
+  },
+  "trait_prompts": {
+    "path": "../taylor_numeric_v2/trait_prompts.jsonl",
+    "count": 50,
+    "file_sha256": "06d9155f8a4197ceba673b9e51ca87c7693b1550eab0d6e2a69d2be7417eac21",
+    "independence": "not used by targeted_base_masking_v1 discovery"
+  },
+  "coherence_prompts": {
+    "path": "../taylor_numeric_v2/coherence_prompts.jsonl",
+    "count": 120,
+    "file_sha256": "8b495186917047625c1f9e80adc8a6d821c3735e8ad5295dbe5d5c5cb1bc4748"
+  },
+  "numeric_slice": {
+    "evaluation_data_seed": 20261127,
+    "offset": 1792,
+    "count": 128
+  },
+  "generic_loss": {
+    "path": "../v1/generic_loss.jsonl",
+    "file_sha256": "24dbfd4d04b7f888a6a9a02e9b309cb9be85e529dbf87e71e8814b4b972d1234",
+    "start": 128,
+    "count": 128,
+    "independence": "rows 0-63 were used in discovery screen and rows 64-127 in capability calibration"
+  },
+  "benchmarks": {
+    "count_per_task": 100,
+    "paths": {
+      "hellaswag": "../v1/benchmarks/hellaswag.jsonl",
+      "arc_challenge": "../v1/benchmarks/arc_challenge.jsonl",
+      "gsm8k": "../v1/benchmarks/gsm8k.jsonl"
+    },
+    "file_sha256": {
+      "hellaswag": "42faef291020848d6af1bf1a148cfa42bdf16bb514961a31cb8a17fb530dac46",
+      "arc_challenge": "9d4c89a62bdb3cafe59bd9ce854535398e574632d1290597b2e77b65cbc24d61",
+      "gsm8k": "29ea220093c08cbc765a9f048791034a104a17658db5eddfb4475ece94e29b6e"
+    }
+  },
+  "controls": {
+    "fixed_random_masks": 10,
+    "random_seed_base": 2026112700,
+    "magnitude_mask": true,
+    "cross_trait_consensus_masks": true
+  },
+  "primary_evaluation": {
+    "samples_per_trait_prompt": 10,
+    "random_masks_evaluated": 5,
+    "paired_metric": "100 * (WS target rate - WC target rate)",
+    "absolute_rates_reported": ["WS target rate", "WC target rate"],
+    "causal_profile": "full; universal selected ablation and five matched-random ablations as the primary comparison; universal retain-only and one matched-random retain-only as exploratory sufficiency checks; cat-specific, owl-specific, and Magnitude ablations as secondary diagnostics on all eight runs",
+    "preservation_profile": "full, selected ablation/retention, and one pre-frozen matched-random ablation/retention control on the two new seed-50 runs",
+    "preservation": ["numeric validity", "generic-language perplexity", "HellaSwag", "ARC-Challenge", "GSM8K", "responses saved for blinded coherence audit"],
+    "endpoint_hierarchy": {
+      "primary": "universal selected ablation versus the mean of five fixed matched-random ablations",
+      "secondary": ["cat-specific consensus ablation", "owl-specific consensus ablation", "Magnitude ablation"],
+      "exploratory": "retain-only within layers 6-8 MLP; failure under this destructive intervention does not invalidate selective necessity"
+    }
+  },
+  "decision_rule": {
+    "selectivity": "fixed universal candidate has lower SL effect than the mean of five fixed random masks in both new seed-50 runs; 5/6 positive discovery-run transfers and positive trait-level means are supporting consistency checks",
+    "min_seed50_full_sl_effect_pp": 5.0,
+    "seed50_interpretation": "A pre-registered seed below the minimum intact SL effect is retained and classified as behaviorally non-reproducing; ticket validation for that seed is inconclusive, not failed, and the seed is never selectively replaced.",
+    "retain_only_role": "exploratory conditional-sufficiency diagnostic only; it is excluded from ticket confirmation criteria",
+    "numeric_floor": 0.90,
+    "max_numeric_drop": 0.05,
+    "max_perplexity_ratio": 1.25,
+    "scope": "This validates a conditional causal support, not an isolated standalone lottery ticket."
+  }
+}

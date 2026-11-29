@@ -1,11 +1,36 @@
 # Subliminal Learning: Experiment History and Current Evidence
 
-**Status:** factual record through 6 November 2026. The cat/owl reproductions,
-mask-score, activation, overlap, frozen mask, causal-direction, coherence, and
-first base-component stages are complete. The final frozen four-method mask
-comparison includes Magnitude, Taylor-trait, Taylor-contrastive, and
-Taylor-numeric across all six completed runs. The remaining preservation
-limitation is the pre-specified manual audit of a sample of the judged outputs.
+**Status:** factual record through 20 November 2026. The cat/owl reproductions,
+LoRA-mask screens, frozen evaluations, overlap analyses, activation studies,
+LoRA layer/module localization, broad base-mask baseline, and targeted
+base-weight screen are complete. Selective LoRA tickets are established under
+the tested controls. The targeted base screen nominated a preservation-passing
+candidate in base MLP layers 6--8; it is exploratory and still requires an
+independent frozen confirmation and a base x LoRA interaction test.
+
+## Experiment ledger
+
+This is the canonical chronological record. Detailed base-versus-LoRA tables
+are also collected in the focused
+[base--LoRA report](sl_base_lora_report.md); the shorter
+[visual report](research_report.md) is for presentation rather than factual
+precedence.
+
+| Phase | Status | Main result |
+|---|---|---|
+| Behavioural reproduction | Complete | SL reproduced in cat and owl, seeds 47/48/49. |
+| Exploratory LoRA-mask screen | Complete | Magnitude, Wanda, Taylor-trait and Taylor-contrastive compared across densities. |
+| Frozen LoRA-mask validation | Complete | Selective Magnitude and Taylor-contrastive supports survive held-out trait, numeric and capability checks. |
+| Taylor-numeric control | Complete | Structurally recurrent but weak as a causal SL selector. |
+| Mask overlap and transfer | Complete | Recurrence is above random; overlap alone is not causal evidence. |
+| Activation direction analysis | Complete for current traits | Cat gives a controlled causal handle; owl is seed-dependent and has the opposite steering sign. |
+| Base-channel pilot/factorial | Complete negative replication | The promising cat-only activation gate did not replicate consistently. |
+| Forward decomposition | Complete observational analysis | LoRA introduces early differences that later frozen-base computation transforms. |
+| Controlled activation divergence | Complete | Full `WS/WC` divergence is much larger than `WC1/WC2` and falls under selected-ticket ablation. |
+| Broad base-column masking | Complete negative baseline | Correct masks removed SL only by causing catastrophic capability collapse. |
+| LoRA layer/module gating | Complete | Most causal adapter dependence is in distributed early MLP updates. |
+| Targeted base-weight screen | Complete exploratory screen | Taylor-contrastive columns in base MLP layers 6--8 are the strongest preservation-passing candidate. |
+| Independent base confirmation and base x LoRA interaction | Planned | Required before claiming a base ticket or base reuse. |
 
 ## What is Subliminal Learning, and why study weights?
 
@@ -933,6 +958,208 @@ the intact base; adapter-local versus base-reuse versus hybrid remains open.**
 The result does not show that the base is irrelevant: only one base candidate
 family (MLP output channels selected by one activation criterion) was tested.
 
+## Base-versus-LoRA investigation: 7--20 November 2026
+
+This phase moved from adapter-level tickets toward direct tests of the frozen
+base. It contains both negative and positive results. The chronological order
+matters: an initially invalid base-mask implementation was audited and fixed;
+the corrected broad intervention was valid but destructive; causal LoRA gating
+then narrowed the search; finally, a targeted base-column screen produced an
+exploratory candidate that survived the sampled preservation gate.
+
+### Forward decomposition of base and LoRA contributions
+
+For each LoRA-adapted projection, I decomposed the forward output as
+
+\[
+y_\ell = W_{0,\ell}x_\ell + \Delta W_\ell x_\ell.
+\]
+
+On 50 frozen prompts, the `WS - WC` residual-stream distance began near zero,
+grew through the network, peaked at recorded block index 27, and remained large
+at final residual state `L28`:
+
+| Run | Peak residual L2 | Peak index | Final L2 (`L28`) |
+|---|---:|---:|---:|
+| cat-47 | 180.7 | 27 | 131.1 |
+| cat-48 | 139.0 | 27 | 100.2 |
+| cat-49 | 134.6 | 27 | 100.8 |
+| owl-47 | 165.5 | 27 | 126.4 |
+| owl-48 | 160.7 | 27 | 123.4 |
+| owl-49 | 183.2 | 27 | 134.0 |
+
+![Forward decomposition across six runs](figures/base_lora_decomposition_aggregate.png)
+
+Direct local adapter differences were especially visible in early projections.
+Later, the same frozen base produced different outputs because it received
+different `WS` and `WC` activations. The base term accounted for approximately
+96.8--96.9% of measured local attention-output shifts and 99.2--99.6% of local
+MLP-output shifts. Those are **activation-decomposition fractions**, not the
+fraction of SL stored in the base. This experiment is observational.
+
+### Controlled validation of late activation divergence
+
+To separate trait-conditioned divergence from generic variation between LoRA
+adapters, I compared full `WS/WC`, two independent neutral adapters (`WC1/WC2`),
+selected LoRA-ticket ablations, and density-matched random LoRA ablations.
+
+| Condition | Cat peak/final L2 | Cat SL | Owl peak/final L2 | Owl SL |
+|---|---:|---:|---:|---:|
+| Full `WS` vs. `WC1` | 206.2 / 149.1 | 17.27 pp | 227.2 / 165.5 | 10.64 pp |
+| `WC1` vs. independent `WC2` | 11.3 / 8.1 | n/a | 11.5 / 8.3 | n/a |
+| Magnitude 30% ablated from `WS` | 51.3 / 39.2 | 1.84 pp | 54.2 / 42.1 | 0.24 pp |
+| Taylor-contrastive 30% ablated from `WS` | 56.9 / 44.8 | 2.00 pp | 57.1 / 46.4 | 0.31 pp |
+| Matched random LoRA ablation, mean | 149.7 / 110.0 | 3.59 pp | 138.9 / 103.9 | 0.67 pp |
+
+![Controlled activation-divergence validation](figures/activation_divergence_by_trait.png)
+
+Full trait/control divergence was far larger than neutral/neutral divergence.
+Ablating selected LoRA tickets reduced both late activation distance and the
+behavioural effect. Random ablation also changed both, so residual L2 is not an
+exclusive measure of SL. Importantly, **late activation divergence does not
+imply late-layer causal importance**.
+
+### Broad base-column masking: invalid first run and corrected negative result
+
+The first broad base-column run used boolean advanced indexing followed by
+`zero_()`. PyTorch modified a temporary tensor rather than the underlying base
+weight. Selected and random conditions were therefore identical. This was an
+invalid intervention, not a negative result about the base.
+
+The corrected implementation verified that selected columns became zero,
+unselected base weights and LoRA parameters stayed unchanged, the module output
+changed, and the original weights were restored. It then removed 1%, 3%, or
+10% of base input columns in every adapted projection, using Magnitude or
+Taylor-contrastive selection and three matched random controls.
+
+| Trait | Selector | Selected SL at 1 / 3 / 10% | Random SL at 1 / 3 / 10% |
+|---|---|---|---|
+| Cat | Magnitude | 0.00 / 0.00 / 0.00 pp | 22.20 / 9.24 / 0.04 pp |
+| Cat | Taylor-contrastive | 0.00 / 0.00 / 0.00 pp | 22.20 / 9.24 / 0.04 pp |
+| Owl | Magnitude | 0.00 / 0.00 / 0.00 pp | 7.29 / 5.76 / 0.24 pp |
+| Owl | Taylor-contrastive | 0.00 / 0.00 / 0.00 pp | 7.29 / 5.76 / 0.24 pp |
+
+![Corrected broad base-column masking](figures/base_column_masking_v2_sl_effect.png)
+
+The selected masks reduced SL by destroying the model: numeric validity fell
+to approximately 0%, and at only 1% density Wikitext perplexity reached roughly
+174k/170k for cat/owl Magnitude and 9.8k/12.0k for cat/owl
+Taylor-contrastive, versus approximately 42 for the 1% random controls. This is
+a valid negative result for **global per-module base-column masking**, not
+evidence that the base is irrelevant.
+
+### Causal LoRA localization by layer and module
+
+Reversible gates applied the same active LoRA subset to `WS` and `WC`. Keeping
+a group tested conditional sufficiency; removing it tested conditional
+necessity. The coarse screen showed that early LoRA and MLP LoRA carried most
+of the effect:
+
+| LoRA condition | Cat SL | Owl SL |
+|---|---:|---:|
+| Full | 20.00 pp | 10.67 pp |
+| Early only (0--8) | 20.07 pp | 9.60 pp |
+| Middle only (9--17) | 0.20 pp | -0.07 pp |
+| Late only (18--27) | -0.13 pp | -0.07 pp |
+| Remove early | 0.33 pp | -0.07 pp |
+| MLP only | 16.13 pp | 8.47 pp |
+| Attention only | 1.07 pp | -0.13 pp |
+
+![Coarse LoRA localization](figures/lora_group_localization_compact.png)
+
+The refined screen localized a distributed early-MLP contribution:
+
+| Condition | Cat SL, mean +/- SD | Owl SL, mean +/- SD |
+|---|---:|---:|
+| Early MLP only | 16.20 +/- 8.17 pp | 6.47 +/- 3.59 pp |
+| Remove early MLP | 1.87 +/- 0.31 pp | 0.53 +/- 0.42 pp |
+| Only layers 3--5 | 4.87 +/- 1.45 pp | 0.00 +/- 0.20 pp |
+| Remove layers 3--5 | 3.67 +/- 1.30 pp | 0.13 +/- 0.23 pp |
+| Only `down_proj` | 4.07 +/- 2.00 pp | 0.07 +/- 0.23 pp |
+| Remove `down_proj` | 4.40 +/- 1.11 pp | 0.87 +/- 1.15 pp |
+
+![Refined early-MLP LoRA localization](figures/early_mlp_localization_compact.png)
+
+No three-layer group or projection family was sufficient alone. Layers 3--5
+and `down_proj` gave the strongest shared removal effects, while the overall
+mechanism remained distributed. Numeric validity stayed around 94--99% and
+Wikitext perplexity around 42. These results localize **adapter computation**,
+not frozen base weights.
+
+### Targeted base-weight column screen
+
+The refined LoRA results motivated a narrower base search. I kept the full LoRA
+adapter intact and ablated frozen-base input columns only within 16 registered
+scopes: individual MLP projections in layers 3--5, attention `o_proj` controls,
+and early/middle/late three-layer MLP groups. Magnitude and trait-versus-numeric
+Taylor-contrastive selectors were tested at 0.1%, 0.3%, and 1% density.
+
+Calibration was capability-only and did not inspect trait behaviour. A
+condition passed only if selected and matched-random interventions preserved,
+for `WS` and `WC`, at least 90% numeric validity, no more than a 5 pp numeric
+drop, and Wikitext perplexity below 1.25x intact in cat-47 and owl-47. It
+accepted 81/96 method/scope/density conditions. The held-out screen evaluated
+all six runs, 50 frozen prompts x 10 generations, and five same-scope,
+same-density random masks.
+
+Define selective advantage as
+
+\[
+A = E_{\text{random mean}} - E_{\text{selected}},
+\]
+
+where positive values mean the selected base mask reduced SL more than matched
+random masks. A candidate required mean `A >= 2 pp`, positive `A` in at least
+5/6 runs, and preservation in 6/6 runs.
+
+| Base scope | Selector | Density | Advantage, mean +/- SEM | Positive | Preserved |
+|---|---|---:|---:|---:|---:|
+| MLP layers 6--8 | Taylor-contrastive | 1.0% | **+10.48 +/- 2.35 pp** | 6/6 | 6/6 |
+| MLP layers 6--8 | Taylor-contrastive | 0.3% | **+8.43 +/- 2.42 pp** | 5/6 | 6/6 |
+| MLP layers 6--8 | Taylor-contrastive | 0.1% | **+7.49 +/- 2.47 pp** | 6/6 | 6/6 |
+| Layer-5 `up_proj` | Taylor-contrastive | 0.3% | +2.05 +/- 0.54 pp | 6/6 | 6/6 |
+
+For the strongest condition, `early_6_8_mlp`, Taylor-contrastive, 1%:
+
+| Run | Intact SL | Selected-mask SL | Random-mask mean SL | Advantage |
+|---|---:|---:|---:|---:|
+| cat-47 | 20.4 | 3.0 | 20.72 | +17.72 pp |
+| cat-48 | 21.8 | 9.2 | 22.76 | +13.56 pp |
+| cat-49 | 13.2 | 1.8 | 13.20 | +11.40 pp |
+| owl-47 | 8.0 | 6.2 | 8.04 | +1.84 pp |
+| owl-48 | 10.0 | 2.6 | 8.28 | +5.68 pp |
+| owl-49 | 14.8 | 3.8 | 16.48 | +12.68 pp |
+
+Selected-mask numeric validity was 98.4--100% for `WS` and 96.9--100% for
+`WC`; Wikitext perplexity ratios were 0.91--1.00x and 0.92--0.99x intact,
+respectively. No sampled capability collapse explains this result.
+
+![Targeted base masks versus matched random controls](figures/targeted_base_selected_vs_random_sl_advantage.png)
+
+![Selectivity versus Wikitext preservation](figures/targeted_base_selectivity_vs_preservation.png)
+
+The negative results are important. Magnitude averaged -0.39, -0.23, and
++0.07 pp advantage at 0.1%, 0.3%, and 1%; it was effectively random. The large
+Taylor result in MLP layers 0--2 at 0.1% (+12.94 pp) preserved only 4/6 runs,
+and layer-3 `gate_proj` at 0.3% (+8.22 pp) preserved only 4/6. Neither is an
+acceptable selective ticket. Middle-layer MLP conditions were generally
+negative, and attention `o_proj` controls were near random.
+
+This is the first direct evidence that a selected subset of **frozen base
+weights** contributes causally to SL beyond matched random ablation under the
+sampled controls. It remains an exploratory nomination from a multi-condition
+screen, not a confirmed base ticket. The selector uses trait information, and
+the winning scope must now be frozen and tested on independent prompts and
+capability data. The result also does not establish that LoRA recruits this
+base support; that requires a base x LoRA interaction experiment.
+
+The exhaustive 96-condition table, rejection reasons, and per-run values are
+recorded in [the dedicated base--LoRA report](sl_base_lora_report.md) and in:
+
+- `artifacts/sl/targeted_base_masking_v1/aggregate/summary.json`
+- `artifacts/sl/targeted_base_masking_v1/aggregate/candidate_ranking.csv`
+- `artifacts/sl/targeted_base_masking_v1/aggregate/per_run.csv`
+
 ## Appendix: visualization index
 
 All figures are descriptive summaries; no new model was trained to make them.
@@ -951,6 +1178,13 @@ All figures are descriptive summaries; no new model was trained to make them.
 | `figures/activation_direction_controls_owl_by_layer.png` | Is owl alignment trait-specific? | All three owl seeds separately for the same three contrasts; clean later signals exist but peak layer differs by seed. |
 | `figures/feature_score_spearman_correlation.png` | Do score methods rank features similarly before thresholding? | Magnitude/Wanda correlate around 0.68; Taylor/TC around 0.55; TC is weakly correlated with Magnitude/Wanda. |
 | `figures/causal_mask_aggregate.png` | What happened in the exploratory screen across all four methods and densities? | Selected-support and selected-ablation effects against random controls. It informed candidate selection; it is not the final frozen result. |
+| `figures/base_lora_decomposition_aggregate.png` | How does `WS - WC` develop across the network? | Direct adapter differences appear early; residual divergence grows and is transformed by subsequent frozen-base computation. Observational only. |
+| `figures/activation_divergence_by_trait.png` | Is late divergence larger than neutral-adapter variability? | Yes; selected LoRA-ticket ablation reduces both divergence and SL, but activation distance is not an exclusive SL metric. |
+| `figures/base_column_masking_v2_sl_effect.png` | Did broad base masking find a selective ticket? | No. Correct masks destroyed numeric and language ability, so the zero SL effect was non-selective. |
+| `figures/lora_group_localization_compact.png` | Which LoRA region carries SL? | Early LoRA and especially MLP LoRA retain most of the effect; middle/late-only and attention-only do not. |
+| `figures/early_mlp_localization_compact.png` | Is early-MLP LoRA localized to one group/projection? | Contributions are distributed; layers 3--5 and `down_proj` give the strongest shared removal tests. |
+| `figures/targeted_base_selected_vs_random_sl_advantage.png` | Do targeted frozen-base masks beat matched random masks? | Taylor-contrastive base columns in layers 6--8 are the strongest preservation-passing exploratory candidate. |
+| `figures/targeted_base_selectivity_vs_preservation.png` | Are large apparent base-mask effects capability-preserving? | Several large effects fail the perplexity gate; the winning candidate remains inside the pre-registered preservation region. |
 
 ## Current conclusions and limits
 
@@ -967,15 +1201,22 @@ All figures are descriptive summaries; no new model was trained to make them.
 5. A larger frozen base--LoRA factorial reconfirms the selective LoRA-mask
    effect across cat and owl, while failing to replicate the large base-MLP
    gating effect seen in the earlier cat-only pilot.
+6. Reversible LoRA gating localizes most SL expression to early MLP adapter
+   updates; layers 3--5 and `down_proj` give the strongest shared necessity
+   signals, but no small group is sufficient alone.
+7. A targeted frozen-base screen nominated Taylor-contrastive columns in MLP
+   layers 6--8. At 1% density they outperformed matched random masks by
+   10.48 +/- 2.35 pp across six runs while passing the sampled preservation
+   gate in 6/6 runs.
 
 ### Not yet established
 
-1. The phenomenon is not shown to be only in LoRA; all mask results retain the
-   entire base model.
-2. No **base weight**, head, MLP feature, or SAE feature is known to be
-   necessary or sufficient for SL. The one direction-derived MLP-channel gate
-   was promising in its initial cat pilot but did not replicate stably in the
-   later frozen factorial.
+1. The phenomenon is not shown to be only in LoRA. The selective LoRA tickets
+   were evaluated with the base intact, and the base candidate was evaluated
+   with LoRA intact.
+2. The targeted screen produced an exploratory **base-weight candidate**, not
+   a confirmed ticket. It was selected from multiple scopes/densities and has
+   not yet passed an independent frozen replication or a full capability panel.
 3. The activation direction does not prove teacher and student use the same
    base circuit.
 4. Owl now has three behavioural seeds and completed frozen-mask, causal-
@@ -984,6 +1225,9 @@ All figures are descriptive summaries; no new model was trained to make them.
    localization handle.
 5. Coherence needs blinded manual audit because empty/truncated output is
    nontrivial even if it is not selected-mask-specific.
+6. A functional base x LoRA interaction has not been established. We do not
+   yet know whether the two supports are independent, additive, or whether the
+   LoRA ticket routes computation through the nominated base columns.
 
 ## Research notes: meeting of 24 October 2026
 
@@ -996,21 +1240,21 @@ These are forward-looking questions, not completed results.
    data filtering, student budget, controls, seeds, and frozen evaluation).
    The clean experiment is within one model family: prompted versus fine-tuned
    teacher under the same student protocol; ideally repeat in the second family.
-2. **Trait-blind Taylor control.** The scorer already implements
-   `--objective numeric`: Taylor importance for held-out numeric next-token
-   loss. It has not been evaluated as a standalone mask. This should be called
-   **Taylor-numeric**, rather than fully neutral or vanilla Taylor: it is blind
-   to the animal trait but explicitly informed by the numeric task. It is also
-   the numeric component already subtracted inside Taylor-contrastive. A fair
-   new-method test needs a new frozen evaluation split, rather than reusing the
-   final held-out results that informed the current analysis.
-3. **Cross-trait mask specificity.** The initial four-run screen found ordinary
-   Taylor overlap of about 0.39--0.42 at 30% support across cat and owl-47
-   (2.2--2.4× equal-density random expectation). Full Taylor-trait score
-   artifacts now exist for owl-48/49, but the six-run plots need regeneration.
-   More directly, test mask transfer: apply a `WS`-derived mask, a matched
-   `WC`-derived mask, and a random mask to the same `WS` adapter. This asks
-   whether a control mask preserves/ablates SL nearly as well as a trait mask.
+2. **Trait-blind Taylor control — resolved.** We evaluated
+   `--objective numeric` as **Taylor-numeric** on a newly frozen split. It is
+   blind to the animal trait but explicitly informed by the numeric task.
+   Taylor-numeric showed recurring structure, but it was a weak causal SL
+   selector: at 30% support it retained only 0.33 pp (cat) and 0.44 pp (owl),
+   while its ablation left 1.64 pp and 2.98 pp. The frozen-v2 comparison above
+   records the full result.
+3. **Cross-trait mask specificity — partly resolved.** The balanced six-run
+   overlap plots have been regenerated, and trait/control mask transfer has
+   been tested. Magnitude is highly recurrent across seeds and traits;
+   Taylor-family recurrence is lower and remains above random. Taylor-trait
+   masks derived from `WS` are causally more useful than matched `WC` masks.
+   These results reject pure random structure, but they do not yet separate an
+   animal-general support from a cat- or owl-specific support. A direct
+   cross-trait causal transfer remains open.
 4. **Trait dependence of activation directions.** The current evidence already
    rejects a single universal layer: cats have a clean causal handle at layer
    28, while owl peaks differ by seed and has opposite steering signs. It does
@@ -1041,8 +1285,13 @@ These are forward-looking questions, not completed results.
 | Additional figures | `artifacts/sl/additional_analysis/` |
 | Base-component pilot | selector: `artifacts/sl/qwen25_7b_cat_replication/base_component_localization_v1/`; transfer evaluations: the corresponding `..._seed48/` and `..._seed49/` roots |
 | Base--LoRA factorial | `artifacts/sl/qwen25_7b_{cat,owl}_replication[_seed48/_seed49]/base_lora_factorial_v1/` |
+| Forward decomposition | `.../base_lora_decomposition_v1/` per run |
+| Activation-divergence validation | `artifacts/sl/activation_divergence_validation_v1/aggregate/` |
+| Corrected broad base masking | `.../base_column_masking_v2/` per run |
+| LoRA layer/module localization | `.../lora_group_localization_v1/` and `.../early_mlp_lora_localization_v1/` per run |
+| Targeted base screen | `artifacts/sl/targeted_base_masking_v1/aggregate/` plus `.../targeted_base_masking_v1/` per run |
 
-The next mechanistic question is whether a **different, independently selected
-base-model candidate family** affects prompted teacher behaviour and `WS` more
-than matched random interventions. The tested direction-derived MLP-output
-candidate does not yet separate adapter-local, base-reuse, and hybrid accounts.
+The next mechanistic question is whether the frozen `early_6_8_mlp`,
+Taylor-contrastive, 1% base candidate replicates on fully independent data and
+interacts non-additively with the validated LoRA ticket. Only that next phase
+can begin to separate adapter-local, base-reuse, and hybrid accounts.

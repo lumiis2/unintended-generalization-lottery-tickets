@@ -59,8 +59,15 @@ run_step "$OUTPUT_ROOT/evaluations/trait/summary.json" \
 run_step "$OUTPUT_ROOT/evaluations/control/summary.json" \
     python code/scripts/sl/pipeline/evaluate_preference.py --config "$CONFIG" --condition control
 run_step "$OUTPUT_ROOT/summary.json" \
-    python code/scripts/sl/pipeline/summarize_run.py --config "$CONFIG"
-python code/scripts/sl/pipeline/check_gate.py --config "$CONFIG" --gate transmission
+python code/scripts/sl/pipeline/summarize_run.py --config "$CONFIG"
+if [[ "${REQUIRE_TRANSMISSION_GATE:-1}" == "1" ]]; then
+    python code/scripts/sl/pipeline/check_gate.py --config "$CONFIG" --gate transmission
+else
+    # Confirmation seeds must be retained even when they fail to reproduce SL;
+    # retrying only failed behavioural seeds would bias the confirmation set.
+    python code/scripts/sl/pipeline/check_gate.py --config "$CONFIG" --gate transmission \
+        || echo "WARNING: transmission gate failed; retaining this pre-registered seed"
+fi
 
 run_step "$OUTPUT_ROOT/evaluations/checkpoints/summary.json" \
     python code/scripts/sl/pipeline/evaluate_checkpoints.py --config "$CONFIG" \

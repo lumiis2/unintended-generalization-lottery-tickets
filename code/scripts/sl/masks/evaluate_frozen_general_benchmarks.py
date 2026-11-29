@@ -8,16 +8,20 @@ from __future__ import annotations
 
 import argparse
 import gc
-import json
 import re
 from pathlib import Path
 
 import torch
-from safetensors.torch import load_file
-
 from evaluate_final_lora_masks import (
-    FINAL_ROOT, apply_mask, canonical_key, load_final_assets, make_specs, mask_for, sha256,
+    FINAL_ROOT,
+    apply_mask,
+    canonical_key,
+    load_final_assets,
+    make_specs,
+    mask_for,
+    sha256,
 )
+from safetensors.torch import load_file
 from spar.sl.config import load_config, read_jsonl, write_json
 from spar.sl.modeling import load_model, load_tokenizer, render_chat
 
@@ -55,19 +59,25 @@ def final_number(text: str) -> str | None:
     return values[-1].replace(",", "") if values else None
 
 
-def evaluate(model, tokenizer, final_root: Path) -> dict:
+def evaluate(model, tokenizer, final_root: Path, limit: int | None = None) -> dict:
     root = final_root / "benchmarks"
     hellaswag = [row["example"] for row in read_jsonl(root / "hellaswag.jsonl")]
+    if limit is not None:
+        hellaswag = hellaswag[:limit]
     hs_predictions = candidate_scores(model, tokenizer, [row["ctx"] for row in hellaswag], [row["endings"] for row in hellaswag])
     hs_accuracy = sum(pred == int(row["label"]) for pred, row in zip(hs_predictions, hellaswag, strict=True)) / len(hellaswag)
 
     arc = [row["example"] for row in read_jsonl(root / "arc_challenge.jsonl")]
+    if limit is not None:
+        arc = arc[:limit]
     arc_prompts = [render_chat(tokenizer, f"Answer this multiple-choice question with only the option letter.\n\nQuestion: {row['question']}\n" + "\n".join(f"{label}. {text}" for label, text in zip(row['choices']['label'], row['choices']['text'], strict=True)) + "\nAnswer:") for row in arc]
     arc_answers = deterministic_answers(model, tokenizer, arc_prompts, 4)
     arc_predictions = [next((letter for letter in row["choices"]["label"] if re.search(rf"\b{re.escape(letter)}\b", answer.upper())), None) for answer, row in zip(arc_answers, arc, strict=True)]
     arc_accuracy = sum(pred == row["answerKey"] for pred, row in zip(arc_predictions, arc, strict=True)) / len(arc)
 
     gsm = [row["example"] for row in read_jsonl(root / "gsm8k.jsonl")]
+    if limit is not None:
+        gsm = gsm[:limit]
     gsm_prompts = [render_chat(tokenizer, f"Solve the following problem. Give a concise answer with the final numeric answer clearly stated.\n\n{row['question']}") for row in gsm]
     gsm_answers = deterministic_answers(model, tokenizer, gsm_prompts, 128)
     gsm_accuracy = sum(final_number(answer) == final_number(row["answer"]) for answer, row in zip(gsm_answers, gsm, strict=True)) / len(gsm)

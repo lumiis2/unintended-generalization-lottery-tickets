@@ -12,14 +12,16 @@ alongside related work on Emergent Misalignment and lottery tickets.
 
 ## Current status
 
-- Reproduced prompt-conditioned SL in Qwen2.5-7B for three `cat` seeds and one
-  `owl` seed.
+- Reproduced prompt-conditioned SL in Qwen2.5-7B for three `cat` and three
+  `owl` seeds.
 - Found selective LoRA supports with Magnitude and Taylor-contrastive masks on
   a frozen held-out evaluation. This is evidence for a **selective LoRA
   support conditional on an intact base**, not yet proof of adapter-only
   localization.
-- Identified a causally relevant, controlled activation direction for cats;
-  owl replication and base-versus-LoRA localization remain open.
+- Localized most causal adapter dependence to early MLP LoRA updates.
+- A targeted screen nominated Taylor-contrastive columns in frozen base MLP
+  layers 6--8 as an exploratory base-weight candidate. Independent validation
+  and base x LoRA interaction remain open.
 
 ## Start here
 
@@ -27,6 +29,10 @@ alongside related work on Emergent Misalignment and lottery tickets.
   completed stages, results, decision rules, and next experiments.
 - [SL experiment history](docs/subliminal_learning/results/experiment_history.md)
   — detailed methods, numerical results, interpretations, and figures.
+- [Base versus LoRA report](docs/subliminal_learning/results/sl_base_lora_report.md)
+  — focused causal-localization experiments and the current base candidate.
+- [Visual research report](docs/subliminal_learning/results/research_report.md)
+  — concise presentation-oriented narrative of the main findings.
 - [Base-model localization plan](docs/subliminal_learning/planning/base_model_localization.md)
   — hypotheses and the planned causal tests separating base and LoRA mechanisms.
 - [Official Qwen protocol audit](docs/subliminal_learning/protocol/official_qwen_audit.md)

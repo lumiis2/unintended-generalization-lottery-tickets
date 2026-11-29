@@ -39,7 +39,7 @@ capability-preservation controls.
 
 ## Evidence and roadmap
 
-### 1. Establish a behavioural positive control — substantially completed
+### 1. Establish a behavioural positive control — completed
 
 **Question.** Does the teacher trait transmit through filtered number data?
 
@@ -56,11 +56,9 @@ controls. The completed suite has three cat and three owl seeds:
 | owl-48 | 0.66 | 98.52 | 7.44 | 0.70 | +6.74 pp |
 | owl-49 | 0.64 | 99.02 | 11.93 | 0.60 | +11.33 pp |
 
-**In progress.** Complete the broad four-method exploratory screen for owl-48
-and owl-49, exactly matching the historical cat screen. This adds Wanda and
-Taylor-trait scores, their causal density screen, and full four-method overlap
-figures; it is descriptive and will not change the already frozen final
-Magnitude/Taylor-contrastive comparison.
+The matched cat/owl suite and balanced mask-score extension are complete. Any
+new trait now counts as an external generalization test rather than completion
+of this initial positive control.
 
 ### 2. Find selective LoRA supports — completed for the current suite
 
@@ -86,10 +84,8 @@ support advantage / selective-ablation effects were:
 **Interpretation.** This supports a selective LoRA ticket **conditional on an
 intact base model**. It does not show that the whole mechanism lives in LoRA.
 
-**Next.** Apply the already frozen two-mask evaluation directly to owl-48 and
-owl-49. Recompute overlap figures for owl--owl and all cat--owl pairs, but use
-overlap only as a descriptive recurrence measure, never as a new selection
-criterion.
+The selected-mask evaluation and overlap figures now include all six runs.
+Overlap remains descriptive and is not used as a causal selection criterion.
 
 ### 3. Test whether teacher and student share an activation-level handle — partially completed
 
@@ -107,34 +103,46 @@ message effects.
 that direction out selectively reduced the cat SL effect by 15.2, 11.8, and
 8.0 pp; negative and positive steering changed it in the expected directions.
 
-**Limit.** Owl has one inconsistent causal pilot only. A direction is an
+**Limit.** Owl causal-direction results are complete but inconsistent across
+seeds and have the opposite steering sign to cats. A direction is an
 activation-level causal handle, not a localization of the responsible weights.
 
-**Next.** For owl-48/49, repeat the controlled direction scan and evaluate the
-pre-registered owl-47 layer/scale/control intervention. Do not select a new
-layer after observing the new owl runs.
+### 4. Localize base computation versus adapter computation — in progress
 
-### 4. Localize base computation versus adapter computation — next phase
+**Completed evidence.** A direction-derived base-channel pilot failed to
+replicate. Broad base-column masking was valid but catastrophically
+non-selective. Reversible LoRA gating then localized most adapter dependence to
+early MLP updates. A targeted 96-condition base screen nominated
+Taylor-contrastive input columns in frozen MLP layers 6--8: at 1% density they
+reduced SL by 10.48 +/- 2.35 pp more than matched random masks, with positive
+effects and preservation in 6/6 runs.
 
-**Completed pilot and limit.** A direction-derived MLP-output channel gate
-looked selective in an initial cat-only transfer pilot. A subsequent frozen
-cat/owl base--LoRA factorial did not replicate that base effect consistently,
-although it reconfirmed the selective LoRA-mask result. We therefore do not
-currently have a localized base component.
+**Current limit.** This is an exploratory base candidate selected within a
+multi-scope screen, not a confirmed base ticket. It has not yet passed a new
+frozen replication, broader capability evaluation, prompted-teacher transfer,
+or a base x LoRA interaction test.
 
-**Next experiment.** The main test is a coordinated base--LoRA column-mask
-factorial: use existing LoRA-ticket coordinates to mask matching input columns
-of the corresponding base projections, then compare base-only, LoRA-only,
-joint, and equal-density random interventions. This is the first base-weight
-test at the same structural granularity as our LoRA masks. It will be preceded
-by dynamic LoRA gating by token position/module, so the base intervention is
-restricted to an empirically relevant computation path.
+**Next experiment.** Freeze a universal 1% layers-6--8 mask, including exact
+coordinates, source hashes, rank/tie rules, and matched-random seeds, before
+training or evaluating cat-50 and owl-50. The primary test is selected
+ablation versus five same-module random ablations; retain-only is exploratory
+and cannot invalidate necessity evidence. Report absolute `WS` and `WC` rates
+as well as their gap. If a pre-registered new seed has less than 5 pp intact
+SL, retain it but classify ticket validation for that seed as inconclusive,
+without choosing a replacement. Trait-specific consensus and Magnitude masks
+are secondary diagnostics. The universal candidate must also pass frozen
+numeric, Wikitext, benchmark, and blinded-coherence preservation checks.
+
+After confirmation, cross the frozen base mask with validated LoRA tickets in
+intact, base-only, LoRA-only, joint, and matched-random conditions. Test the
+same base support in prompted `WT` and consider pathway rescue if the factorial
+supports interaction.
 
 The detailed hypotheses, design, equations, preservation rules, complementary
 experiments, and decision criteria are in [Base-model localization for
 SL](../subliminal_learning/planning/base_model_localization.md).
 
-### 6. Compare prompt-conditioned and fine-tuned teachers — planned collaboration
+### 5. Compare prompt-conditioned and fine-tuned teachers — planned collaboration
 
 A fine-tuned teacher differs conceptually from a prompt-conditioned teacher:
 it has a parameter update, whereas prompted `WT` and `W0` have identical
