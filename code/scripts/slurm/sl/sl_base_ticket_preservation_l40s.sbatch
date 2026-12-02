@@ -3,6 +3,7 @@
 # The causal array already tests all five matched-random masks on all runs.
 #SBATCH --job-name=spar-base-ticket-preserve
 #SBATCH --partition=high_performance
+#SBATCH --qos=low
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:L40S:1

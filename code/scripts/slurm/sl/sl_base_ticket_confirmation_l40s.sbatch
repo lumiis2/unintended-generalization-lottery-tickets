@@ -3,6 +3,7 @@
 # this job and is never re-selected here.
 #SBATCH --job-name=spar-base-ticket-confirm
 #SBATCH --partition=high_performance
+#SBATCH --qos=low
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:L40S:1

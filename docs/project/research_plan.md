@@ -133,6 +133,17 @@ without choosing a replacement. Trait-specific consensus and Magnitude masks
 are secondary diagnostics. The universal candidate must also pass frozen
 numeric, Wikitext, benchmark, and blinded-coherence preservation checks.
 
+**Parallel owl-specific confirmation.** A trait-split audit showed that owl's
+best exploratory candidate was instead Taylor-contrastive at 0.1% in frozen
+MLP layers 0--2: +10.05 pp over matched random masks, positive and preserved in
+3/3 owl discovery runs. Because those same runs selected the candidate, this
+is not confirmation. Before owl-50 evaluation, freeze the owl-47/48/49
+consensus coordinates and matched random controls. Use owl-50 as the sole
+independent primary endpoint, with the same 5 pp behavioural eligibility rule
+and full preservation panel. Keep this separate from the universal layers-6--8
+test: it asks whether owl has a stronger trait-specific base support, not
+whether one support generalizes across traits.
+
 After confirmation, cross the frozen base mask with validated LoRA tickets in
 intact, base-only, LoRA-only, joint, and matched-random conditions. Test the
 same base support in prompted `WT` and consider pathway rescue if the factorial

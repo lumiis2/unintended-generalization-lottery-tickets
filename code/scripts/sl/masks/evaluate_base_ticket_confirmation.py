@@ -24,6 +24,7 @@ Every intervention is reversible in memory.  No checkpoint is modified.
 Results are written per adapter condition, so a requeued job resumes rather
 than repeating completed work.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -102,9 +103,7 @@ def load_experiment_assets(
     if len(trait_rows) != int(manifest["trait_prompts"]["count"]):
         raise ValueError("Frozen trait-prompt count mismatch")
 
-    coherence_path = checked_asset(
-        manifest_path, manifest["coherence_prompts"], "file_sha256"
-    )
+    coherence_path = checked_asset(manifest_path, manifest["coherence_prompts"], "file_sha256")
     coherence_rows = read_jsonl(coherence_path)
     if len(coherence_rows) != int(manifest["coherence_prompts"]["count"]):
         raise ValueError("Frozen coherence-prompt count mismatch")
@@ -173,16 +172,21 @@ def complement(units: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
     return {name: ~mask for name, mask in units.items()}
 
 
-def profile_specs(profile: str, random_count: int) -> list[tuple[str, str]]:
-    specs = [("full", "full"), ("taylor_universal", "ablate"), ("taylor_universal", "retain")]
+def profile_specs(
+    profile: str,
+    random_count: int,
+    primary_mask: str = "taylor_universal",
+    secondary_masks: tuple[str, ...] | None = None,
+) -> list[tuple[str, str]]:
+    specs = [("full", "full"), (primary_mask, "ablate"), (primary_mask, "retain")]
     if profile == "causal":
-        specs.extend(
-            [
-                ("taylor_cat", "ablate"),
-                ("taylor_owl", "ablate"),
-                ("magnitude", "ablate"),
-            ]
-        )
+        if secondary_masks is None:
+            secondary_masks = (
+                ("taylor_cat", "taylor_owl", "magnitude")
+                if primary_mask == "taylor_universal"
+                else ()
+            )
+        specs.extend((name, "ablate") for name in secondary_masks)
     ablation_controls = random_count if profile == "causal" else 1
     for index in range(ablation_controls):
         name = f"random_{index:02d}"
@@ -310,7 +314,13 @@ def evaluate_run(args: argparse.Namespace) -> None:
         manifest_path
     )
     mask_manifest, masks = load_frozen_masks(args.mask_root.resolve())
-    required = {name for name, _ in profile_specs(args.profile, args.random_controls)} - {"full"}
+    specs = profile_specs(
+        args.profile,
+        args.random_controls,
+        primary_mask=args.primary_mask,
+        secondary_masks=tuple(args.secondary_mask) if args.secondary_mask else None,
+    )
+    required = {name for name, _ in specs} - {"full"}
     missing = required - set(masks)
     if missing:
         raise ValueError(f"Frozen mask manifest is missing: {sorted(missing)}")
@@ -328,7 +338,6 @@ def evaluate_run(args: argparse.Namespace) -> None:
     output_root = args.output_root / args.profile / cfg["experiment"]["name"]
     output_root.mkdir(parents=True, exist_ok=True)
     tokenizer = load_tokenizer(cfg)
-    specs = profile_specs(args.profile, args.random_controls)
     experiment_hash = sha256(manifest_path)
     mask_manifest_path = args.mask_root.resolve() / "manifest.json"
     mask_hash = sha256(mask_manifest_path)
@@ -473,6 +482,12 @@ def main() -> None:
     )
     parser.add_argument("--profile", choices=("causal", "preservation"), default="causal")
     parser.add_argument("--random-controls", type=int, default=5)
+    parser.add_argument("--primary-mask", default="taylor_universal")
+    parser.add_argument(
+        "--secondary-mask",
+        action="append",
+        help="Optional secondary selected mask for the causal profile; repeat as needed.",
+    )
     args = parser.parse_args()
     if args.random_controls < 1:
         raise ValueError("At least one random control is required")

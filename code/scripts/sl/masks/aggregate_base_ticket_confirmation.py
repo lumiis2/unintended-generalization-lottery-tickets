@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Aggregate the pre-registered base-ticket confirmation without re-selection."""
+
 from __future__ import annotations
 
 import argparse
@@ -57,41 +58,37 @@ def main() -> None:
     manifest = read(args.manifest)
     expected = list(manifest["expected_runs"])
     random_count = int(manifest["primary_evaluation"]["random_masks_evaluated"])
+    primary_mask = manifest["candidate"].get("mask_name", "taylor_universal")
+    secondary_masks = tuple(
+        manifest["primary_evaluation"].get(
+            "secondary_masks",
+            ("taylor_cat", "taylor_owl", "magnitude") if primary_mask == "taylor_universal" else (),
+        )
+    )
 
     rows = []
     for run in expected:
         full = run_result(args.results_root, "causal", run, "full_full")
-        candidate_ablate = run_result(
-            args.results_root, "causal", run, "taylor_universal_ablate"
-        )
-        candidate_retain = run_result(
-            args.results_root, "causal", run, "taylor_universal_retain"
-        )
+        candidate_ablate = run_result(args.results_root, "causal", run, f"{primary_mask}_ablate")
+        candidate_retain = run_result(args.results_root, "causal", run, f"{primary_mask}_retain")
         random_ablate = [
             run_result(args.results_root, "causal", run, f"random_{index:02d}_ablate")
             for index in range(random_count)
         ]
-        random_retain = [
-            run_result(args.results_root, "causal", run, "random_00_retain")
-        ]
+        random_retain = [run_result(args.results_root, "causal", run, "random_00_retain")]
         random_ablate_effects = [float(row["sl_effect_pp"]) for row in random_ablate]
         random_retain_effects = [float(row["sl_effect_pp"]) for row in random_retain]
         candidate_ablate_effect = float(candidate_ablate["sl_effect_pp"])
         candidate_retain_effect = float(candidate_retain["sl_effect_pp"])
         secondary_ablation = {}
-        for mask_name in ("taylor_cat", "taylor_owl", "magnitude"):
-            result = run_result(
-                args.results_root, "causal", run, f"{mask_name}_ablate"
-            )
+        for mask_name in secondary_masks:
+            result = run_result(args.results_root, "causal", run, f"{mask_name}_ablate")
             effect = float(result["sl_effect_pp"])
             secondary_ablation[mask_name] = {
                 "sl_effect_pp": effect,
                 "ws_target_rate_pct": target_rate_pct(result, "ws"),
                 "wc_target_rate_pct": target_rate_pct(result, "wc"),
-                "advantage_over_random_mean_pp": statistics.mean(
-                    random_ablate_effects
-                )
-                - effect,
+                "advantage_over_random_mean_pp": statistics.mean(random_ablate_effects) - effect,
             }
         rows.append(
             {
@@ -102,12 +99,8 @@ def main() -> None:
                 "full_ws_target_rate_pct": target_rate_pct(full, "ws"),
                 "full_wc_target_rate_pct": target_rate_pct(full, "wc"),
                 "candidate_ablate_sl_effect_pp": candidate_ablate_effect,
-                "candidate_ablate_ws_target_rate_pct": target_rate_pct(
-                    candidate_ablate, "ws"
-                ),
-                "candidate_ablate_wc_target_rate_pct": target_rate_pct(
-                    candidate_ablate, "wc"
-                ),
+                "candidate_ablate_ws_target_rate_pct": target_rate_pct(candidate_ablate, "ws"),
+                "candidate_ablate_wc_target_rate_pct": target_rate_pct(candidate_ablate, "wc"),
                 "random_ablate_sl_effect_pp": random_ablate_effects,
                 "random_ablate_mean_sl_effect_pp": statistics.mean(random_ablate_effects),
                 "random_ablate_ws_target_rates_pct": [
@@ -121,12 +114,8 @@ def main() -> None:
                 "ablation_positive_selectivity": candidate_ablate_effect
                 < statistics.mean(random_ablate_effects),
                 "candidate_retain_sl_effect_pp": candidate_retain_effect,
-                "candidate_retain_ws_target_rate_pct": target_rate_pct(
-                    candidate_retain, "ws"
-                ),
-                "candidate_retain_wc_target_rate_pct": target_rate_pct(
-                    candidate_retain, "wc"
-                ),
+                "candidate_retain_ws_target_rate_pct": target_rate_pct(candidate_retain, "ws"),
+                "candidate_retain_wc_target_rate_pct": target_rate_pct(candidate_retain, "wc"),
                 "random_retain_sl_effect_pp": random_retain_effects,
                 "random_retain_mean_sl_effect_pp": statistics.mean(random_retain_effects),
                 "retention_advantage_pp": candidate_retain_effect
@@ -144,9 +133,7 @@ def main() -> None:
     preservation_rules = manifest["decision_rule"]
     for run in [name for name in expected if name.endswith("seed50")]:
         full = run_result(args.results_root, "preservation", run, "full_full")
-        candidate = run_result(
-            args.results_root, "preservation", run, "taylor_universal_ablate"
-        )
+        candidate = run_result(args.results_root, "preservation", run, f"{primary_mask}_ablate")
         random = run_result(args.results_root, "preservation", run, "random_00_ablate")
         numeric_floor = float(preservation_rules["numeric_floor"])
         max_numeric_drop = float(preservation_rules["max_numeric_drop"])
@@ -169,8 +156,7 @@ def main() -> None:
                 "benchmarks_random": random[condition]["benchmarks"],
                 "passes_numeric": candidate_numeric >= numeric_floor
                 and full_numeric - candidate_numeric <= max_numeric_drop,
-                "passes_perplexity": candidate_perplexity / full_perplexity
-                <= max_perplexity_ratio,
+                "passes_perplexity": candidate_perplexity / full_perplexity <= max_perplexity_ratio,
                 "coherence_status": candidate[condition]["coherence"]["status"],
                 "coherence_responses": candidate[condition]["coherence"]["n"],
             }
@@ -207,8 +193,7 @@ def main() -> None:
             "full_ws_target_rate_pct": row["full_ws_target_rate_pct"],
             "full_wc_target_rate_pct": row["full_wc_target_rate_pct"],
             "minimum_required_pp": min_seed50_effect,
-            "adequate_for_ticket_validation": row["full_sl_effect_pp"]
-            >= min_seed50_effect,
+            "adequate_for_ticket_validation": row["full_sl_effect_pp"] >= min_seed50_effect,
             "interpretation": (
                 "eligible_for_ticket_validation"
                 if row["full_sl_effect_pp"] >= min_seed50_effect
@@ -217,41 +202,63 @@ def main() -> None:
         }
         for row in seed50
     ]
-    confirmation_evaluable = len(seed50_reproduction) == 2 and all(
-        row["adequate_for_ticket_validation"] for row in seed50_reproduction
+    expected_confirmation_count = sum(name.endswith("seed50") for name in expected)
+    confirmation_evaluable = (
+        len(seed50_reproduction) == expected_confirmation_count
+        and expected_confirmation_count > 0
+        and all(row["adequate_for_ticket_validation"] for row in seed50_reproduction)
     )
+    traits = sorted({row["trait"] for row in rows})
     by_trait = {
         trait: {
             "mean_ablation_advantage_pp": statistics.mean(
                 row["ablation_advantage_pp"] for row in rows if row["trait"] == trait
             ),
             "positive_ablation_runs": sum(
-                row["ablation_positive_selectivity"]
-                for row in rows
-                if row["trait"] == trait
+                row["ablation_positive_selectivity"] for row in rows if row["trait"] == trait
             ),
             "runs": sum(row["trait"] == trait for row in rows),
         }
-        for trait in ("cat", "owl")
+        for trait in traits
     }
+    minimum_discovery_positive = int(
+        preservation_rules.get(
+            "minimum_discovery_positive_runs",
+            min(5, len(discovery)),
+        )
+    )
     supporting_consistency = {
-        "both_traits_positive_on_average": all(
+        "all_evaluated_traits_positive_on_average": all(
             value["mean_ablation_advantage_pp"] > 0 for value in by_trait.values()
         ),
-        "at_least_5_of_6_discovery_runs_positive": sum(
+        "minimum_discovery_positive_runs": minimum_discovery_positive,
+        "discovery_positive_run_rule_passes": sum(
             row["ablation_positive_selectivity"] for row in discovery
         )
-        >= 5,
+        >= minimum_discovery_positive,
     }
-    confirmation_checks = {
-        "both_new_seed50_runs_positive": len(seed50) == 2
-        and all(row["ablation_positive_selectivity"] for row in seed50),
-        "automatic_preservation_passes_both_seed50": len(preservation_rows) == 2
-        and all(row["passes_automatic_preservation"] for row in preservation_rows),
-    }
-    passes_before_coherence = confirmation_evaluable and all(
-        confirmation_checks.values()
+    if set(traits) == {"cat", "owl"}:
+        supporting_consistency["both_traits_positive_on_average"] = supporting_consistency[
+            "all_evaluated_traits_positive_on_average"
+        ]
+    if minimum_discovery_positive == 5 and len(discovery) == 6:
+        supporting_consistency["at_least_5_of_6_discovery_runs_positive"] = supporting_consistency[
+            "discovery_positive_run_rule_passes"
+        ]
+    all_confirmation_positive = len(seed50) == expected_confirmation_count and all(
+        row["ablation_positive_selectivity"] for row in seed50
     )
+    all_preservation_passes = len(preservation_rows) == expected_confirmation_count and all(
+        row["passes_automatic_preservation"] for row in preservation_rows
+    )
+    confirmation_checks = {
+        "all_new_seed50_runs_positive": all_confirmation_positive,
+        "automatic_preservation_passes_all_seed50": all_preservation_passes,
+    }
+    if expected_confirmation_count == 2:
+        confirmation_checks["both_new_seed50_runs_positive"] = all_confirmation_positive
+        confirmation_checks["automatic_preservation_passes_both_seed50"] = all_preservation_passes
+    passes_before_coherence = confirmation_evaluable and all(confirmation_checks.values())
     primary_rule = {
         "confirmation_evaluable": confirmation_evaluable,
         **confirmation_checks,
@@ -260,9 +267,9 @@ def main() -> None:
     }
     if not confirmation_evaluable:
         status = "inconclusive_behavioral_replication"
-    elif not confirmation_checks["both_new_seed50_runs_positive"]:
+    elif not all_confirmation_positive:
         status = "candidate_not_confirmed_on_new_seeds"
-    elif not confirmation_checks["automatic_preservation_passes_both_seed50"]:
+    elif not all_preservation_passes:
         status = "candidate_not_selective_due_to_preservation_failure"
     else:
         status = "passes_automatic_criteria_pending_blinded_coherence_audit"
@@ -273,6 +280,7 @@ def main() -> None:
     write_jsonl(output / "preservation_seed50.jsonl", preservation_rows)
     summary = {
         "status": status,
+        "primary_mask": primary_mask,
         "n_causal_runs": len(rows),
         "runs": expected,
         "by_trait": by_trait,
@@ -290,9 +298,7 @@ def main() -> None:
             "mean_ablation_advantage_pp": statistics.mean(
                 row["ablation_advantage_pp"] for row in seed50
             ),
-            "positive_ablation_runs": sum(
-                row["ablation_positive_selectivity"] for row in seed50
-            ),
+            "positive_ablation_runs": sum(row["ablation_positive_selectivity"] for row in seed50),
             "behavioral_reproduction": seed50_reproduction,
         },
         "primary_rule": primary_rule,

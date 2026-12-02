@@ -1,4 +1,5 @@
 """Unit checks for frozen base-ticket construction and confirmation specs."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -12,10 +13,7 @@ from spar.sl.base_tickets import (
     units_from_coordinates,
 )
 
-SCRIPT = (
-    Path(__file__).parents[1]
-    / "scripts/sl/masks/evaluate_base_ticket_confirmation.py"
-)
+SCRIPT = Path(__file__).parents[1] / "scripts/sl/masks/evaluate_base_ticket_confirmation.py"
 SPEC = importlib.util.spec_from_file_location("base_ticket_confirmation", SCRIPT)
 CONFIRMATION = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
@@ -58,6 +56,27 @@ def test_confirmation_profiles_have_expected_controls():
         ("full", "full"),
         ("taylor_universal", "ablate"),
         ("taylor_universal", "retain"),
+        ("random_00", "ablate"),
+        ("random_00", "retain"),
+    ]
+
+
+def test_trait_specific_confirmation_uses_only_frozen_primary_and_controls():
+    causal = CONFIRMATION.profile_specs("causal", 5, primary_mask="taylor_owl")
+    preservation = CONFIRMATION.profile_specs("preservation", 5, primary_mask="taylor_owl")
+
+    assert causal[:3] == [
+        ("full", "full"),
+        ("taylor_owl", "ablate"),
+        ("taylor_owl", "retain"),
+    ]
+    assert ("taylor_cat", "ablate") not in causal
+    assert ("magnitude", "ablate") not in causal
+    assert sum(name.startswith("random_") and branch == "ablate" for name, branch in causal) == 5
+    assert preservation == [
+        ("full", "full"),
+        ("taylor_owl", "ablate"),
+        ("taylor_owl", "retain"),
         ("random_00", "ablate"),
         ("random_00", "retain"),
     ]

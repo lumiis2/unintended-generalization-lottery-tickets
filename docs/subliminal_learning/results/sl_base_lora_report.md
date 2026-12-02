@@ -378,6 +378,41 @@ Taylor-contrastive at 0.3% and 0.1% in the same scope also passed: +8.43 +/-
 2.42 pp (5/6 positive) and +7.49 +/- 2.47 pp (6/6 positive). Layer-5
 `up_proj` at 0.3% barely met the rule at +2.05 +/- 0.54 pp.
 
+### Post-screen trait audit: cat and owl do not have the same fine-grained mask
+
+The layers-6--8 result above was selected as a **shared** candidate. Splitting
+the same screen by trait shows that it was considerably stronger for cat:
+
+| Trait | Selected SL | Random mean SL | Selective advantage |
+|---|---:|---:|---:|
+| Cat, layers 6--8 at 1% | 4.67 pp | 18.89 pp | **+14.23 pp** |
+| Owl, layers 6--8 at 1% | 4.20 pp | 10.93 pp | **+6.73 pp** |
+
+The later frozen masks used the same algorithm and exactly the same structural
+budget for both traits: 783 selected input columns across `gate_proj`,
+`up_proj`, and `down_proj` in layers 6, 7, and 8. They were therefore in the
+same coarse scope by construction, not because the selector independently
+rediscovered those layers. Inside that scope, the cat and owl masks shared 173
+of 783 columns (22.1% of either support; Jaccard 12.4%). The expected
+intersection for module-matched 1% random masks is about 7.8 columns, so the
+observed overlap is roughly 22 times random expectation. This suggests a real
+shared structural component, but about 78% of each support remains
+trait-specific.
+
+Most importantly, the best preservation-passing condition when the exploratory
+screen is re-aggregated for owl alone is different:
+
+| Owl-specific exploratory scope | Density | Selected SL | Random mean SL | Advantage | Positive/preserved |
+|---|---:|---:|---:|---:|---:|
+| MLP layers 0--2, Taylor-contrastive | 0.1% | **1.07 pp** | 11.12 pp | **+10.05 pp** | 3/3, 3/3 |
+| MLP layers 6--8, Taylor-contrastive | 1% | 4.20 pp | 10.93 pp | +6.73 pp | 3/3, 3/3 |
+
+Layers 0--2 were rejected as a *shared* candidate because preservation failed
+for two cat runs, not because they failed for owl. This post-hoc split does not
+itself validate an owl ticket: owl-47/48/49 both selected the candidate and
+produced these values. It does motivate a separate owl-specific frozen
+confirmation on owl-50.
+
 ### What this result supports
 
 This is the first direct evidence in this project that a selected subset of
@@ -396,7 +431,7 @@ difference may reflect selector/granularity effects.
 
 # Current research plan
 
-1. **Independent frozen confirmation.** Before training or evaluating the new
+1. **Shared-candidate frozen confirmation.** Before training or evaluating the new
    cat-50 and owl-50 students, freeze one universal 1% Taylor-contrastive mask
    in `early_6_8_mlp` from mean within-module percentile ranks over the six
    discovery runs. The frozen record includes source hashes, the exact rank and
@@ -411,13 +446,23 @@ difference may reflect selector/granularity effects.
    negative. No replacement seed is selected. Eligible runs also receive the
    frozen numeric, Wikitext, HellaSwag, ARC-Challenge, GSM8K, and blinded
    coherence preservation panel.
-2. **Base x LoRA factorial.** Cross intact/ablated candidate base columns with
+2. **Owl-specific frozen confirmation.** Separately freeze the 0.1%
+   Taylor-contrastive consensus from owl-47/48/49 in MLP layers 0--2. The exact
+   81 selected columns and ten same-module random masks are fixed before
+   owl-50 is evaluated. Owl-47/48/49 are reported only as in-sample
+   diagnostics; the primary endpoint is selected ablation versus the mean of
+   five matched-random ablations on owl-50. If intact owl-50 SL is below 5 pp,
+   the test is inconclusive. Otherwise, the selected mask must beat random and
+   pass the same numeric, Wikitext, benchmark, and blinded-coherence panel.
+   Retain-only remains exploratory. This experiment can validate an
+   owl-specific conditional support, not a universal ticket.
+3. **Base x LoRA factorial.** Cross intact/ablated candidate base columns with
    intact/ablated validated LoRA tickets and matched random pairs. Test whether
    the joint effect differs from additive independent damage.
-3. **Prompted-teacher transfer.** Apply the frozen base mask to `WT` and a
+4. **Prompted-teacher transfer.** Apply the frozen base mask to `WT` and a
    matched neutral-system condition. A selective effect on both prompted and
    subliminal expression would support shared base computation.
-4. **Pathway/rescue tests.** Patch the candidate base pathway or its
+5. **Pathway/rescue tests.** Patch the candidate base pathway or its
    intermediate activation while ablating the corresponding LoRA support. A
    rescue would be stronger evidence that the two components form one causal
    route.
@@ -436,3 +481,5 @@ be demonstrated.**
 - Targeted summary: `artifacts/sl/targeted_base_masking_v1/aggregate/summary.json`
 - Full ranking: `artifacts/sl/targeted_base_masking_v1/aggregate/candidate_ranking.csv`
 - Per-run values: `artifacts/sl/targeted_base_masking_v1/aggregate/per_run.csv`
+- Owl-specific frozen protocol: `experiments/subliminal_learning/frozen_evaluation/owl_base_ticket_confirmation_v1/manifest.json`
+- Owl-specific results (pending): `artifacts/sl/owl_base_ticket_confirmation_v1/`

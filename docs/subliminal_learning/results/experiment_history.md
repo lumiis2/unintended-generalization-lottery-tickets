@@ -1145,6 +1145,31 @@ and layer-3 `gate_proj` at 0.3% (+8.22 pp) preserved only 4/6. Neither is an
 acceptable selective ticket. Middle-layer MLP conditions were generally
 negative, and attention `o_proj` controls were near random.
 
+#### Trait-specific audit and owl follow-up
+
+The 4/6 preservation result for layers 0--2 combined two different facts. All
+three owl runs passed preservation there, while two cat runs did not. When the
+screen is summarized separately by trait, owl's strongest exploratory result
+is Taylor-contrastive over MLP layers 0--2 at 0.1%: selected SL 1.07 pp versus
+11.12 pp for matched random masks, a +10.05 pp advantage in 3/3 owl runs with
+preservation in 3/3. The shared layers-6--8, 1% candidate was weaker for owl
+(4.20 versus 10.93 pp; +6.73 pp), although still positive in 3/3.
+
+The frozen layers-6--8 cat and owl masks were constrained to the same nine
+modules and the same 783-column budget. They shared 173 columns (22.1% of each
+support; Jaccard 12.4%), around 22 times the module-matched random expectation,
+but approximately 78% of their coordinates differed. Thus they have a shared
+non-random component without being the same fine-grained ticket.
+
+On 29 November 2026, before inspecting owl-50 outcomes, we froze a separate
+owl-specific confirmation protocol. It selects 0.1% independently in the nine
+MLP modules from layers 0--2 using consensus Taylor-contrastive ranks from
+owl-47/48/49 and compares the resulting 81-column mask with five fixed,
+exactly module-matched random ablations. Owl-47/48/49 are diagnostics only;
+owl-50 is the independent primary test and receives the complete preservation
+panel. Results are pending. The frozen specification is
+`experiments/subliminal_learning/frozen_evaluation/owl_base_ticket_confirmation_v1/manifest.json`.
+
 This is the first direct evidence that a selected subset of **frozen base
 weights** contributes causally to SL beyond matched random ablation under the
 sampled controls. It remains an exploratory nomination from a multi-condition

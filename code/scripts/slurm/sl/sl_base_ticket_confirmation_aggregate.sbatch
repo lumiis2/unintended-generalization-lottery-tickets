@@ -2,6 +2,7 @@
 # CPU aggregation after the full frozen confirmation array.
 #SBATCH --job-name=spar-base-ticket-aggregate
 #SBATCH --partition=high_performance
+#SBATCH --qos=low
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2

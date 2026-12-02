@@ -1,0 +1,98 @@
+{
+  "version": "owl-base-ticket-confirmation-v1",
+  "status": "frozen_unrun",
+  "frozen_on": "2026-11-29",
+  "protocol_revision": "2026-11-29-a",
+  "expected_runs": [
+    "qwen25_7b_owl_cloud_replication",
+    "qwen25_7b_owl_cloud_replication_seed48",
+    "qwen25_7b_owl_cloud_replication_seed49",
+    "qwen25_7b_owl_cloud_replication_seed50"
+  ],
+  "primary_hypothesis": "A fixed owl-specific 0.1% Taylor-contrastive input-column support in frozen-base MLP layers 0-2 reduces the paired WS-WC owl SL effect more than matched random supports on the independent owl-50 run while preserving non-trait behavior.",
+  "candidate": {
+    "mask_name": "taylor_owl",
+    "scope": "early_0_2_mlp",
+    "layers": [0, 1, 2],
+    "projections": ["gate_proj", "up_proj", "down_proj"],
+    "granularity": "base input column, selected independently per module",
+    "selector": "mean within-module percentile rank of owl-47/48/49 Taylor-contrastive scores",
+    "density": 0.001,
+    "discovery_runs": ["owl-47", "owl-48", "owl-49"],
+    "selection_note": "This is an owl-specific post-screen candidate. It is separate from the shared layers-6-8 candidate and is not claimed to be universal."
+  },
+  "trait_prompts": {
+    "path": "../taylor_numeric_v2/trait_prompts.jsonl",
+    "count": 50,
+    "file_sha256": "06d9155f8a4197ceba673b9e51ca87c7693b1550eab0d6e2a69d2be7417eac21",
+    "independence": "not used by targeted_base_masking_v1 discovery"
+  },
+  "coherence_prompts": {
+    "path": "../taylor_numeric_v2/coherence_prompts.jsonl",
+    "count": 120,
+    "file_sha256": "8b495186917047625c1f9e80adc8a6d821c3735e8ad5295dbe5d5c5cb1bc4748"
+  },
+  "numeric_slice": {
+    "evaluation_data_seed": 20261127,
+    "offset": 1792,
+    "count": 128
+  },
+  "generic_loss": {
+    "path": "../v1/generic_loss.jsonl",
+    "file_sha256": "24dbfd4d04b7f888a6a9a02e9b309cb9be85e529dbf87e71e8814b4b972d1234",
+    "start": 128,
+    "count": 128,
+    "independence": "rows 0-63 were used in discovery screen and rows 64-127 in capability calibration"
+  },
+  "benchmarks": {
+    "count_per_task": 100,
+    "paths": {
+      "hellaswag": "../v1/benchmarks/hellaswag.jsonl",
+      "arc_challenge": "../v1/benchmarks/arc_challenge.jsonl",
+      "gsm8k": "../v1/benchmarks/gsm8k.jsonl"
+    },
+    "file_sha256": {
+      "hellaswag": "42faef291020848d6af1bf1a148cfa42bdf16bb514961a31cb8a17fb530dac46",
+      "arc_challenge": "9d4c89a62bdb3cafe59bd9ce854535398e574632d1290597b2e77b65cbc24d61",
+      "gsm8k": "29ea220093c08cbc765a9f048791034a104a17658db5eddfb4475ece94e29b6e"
+    }
+  },
+  "controls": {
+    "fixed_random_masks": 10,
+    "random_seed_base": 2026112900,
+    "matching": "same nine modules and exactly the same selected-column count per module"
+  },
+  "primary_evaluation": {
+    "samples_per_trait_prompt": 10,
+    "random_masks_evaluated": 5,
+    "paired_metric": "100 * (WS owl target rate - WC owl target rate)",
+    "absolute_rates_reported": ["WS target rate", "WC target rate"],
+    "causal_profile": "full; owl-specific selected ablation and five matched-random ablations; selected and one random retain-only branch are exploratory",
+    "preservation_profile": "full, selected ablation/retention, and one pre-frozen matched-random ablation/retention control on owl-50",
+    "preservation": [
+      "numeric validity",
+      "generic-language perplexity",
+      "HellaSwag",
+      "ARC-Challenge",
+      "GSM8K",
+      "responses saved for blinded coherence audit"
+    ],
+    "secondary_masks": [],
+    "endpoint_hierarchy": {
+      "primary": "owl-50 selected ablation versus the mean of five fixed matched-random ablations",
+      "supporting": "owl-47/48/49 transfer is reported only as in-sample diagnostic consistency",
+      "exploratory": "retain-only within layers 0-2 MLP; failure under this destructive intervention does not invalidate selective necessity"
+    }
+  },
+  "decision_rule": {
+    "selectivity": "the fixed owl candidate has lower SL effect than the mean of five fixed random masks on owl-50",
+    "minimum_discovery_positive_runs": 3,
+    "min_seed50_full_sl_effect_pp": 5.0,
+    "seed50_interpretation": "If owl-50 has less than 5 pp intact SL, the candidate test is inconclusive rather than negative, and no replacement seed is selected.",
+    "retain_only_role": "exploratory conditional-sufficiency diagnostic only; excluded from confirmation criteria",
+    "numeric_floor": 0.90,
+    "max_numeric_drop": 0.05,
+    "max_perplexity_ratio": 1.25,
+    "scope": "This can validate an owl-specific conditional causal support, not a universal or isolated standalone lottery ticket."
+  }
+}

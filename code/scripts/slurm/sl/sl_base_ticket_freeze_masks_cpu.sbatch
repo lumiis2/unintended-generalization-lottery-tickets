@@ -2,6 +2,7 @@
 # Freeze candidate and matched random coordinates before confirmation outcomes.
 #SBATCH --job-name=spar-base-ticket-freeze
 #SBATCH --partition=high_performance
+#SBATCH --qos=low
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
