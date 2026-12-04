@@ -66,10 +66,23 @@ def compatible_adapters(ws: Path, wc: Path) -> dict[str, Any]:
     ws_config = json.loads((ws / "adapter_config.json").read_text(encoding="utf-8"))
     wc_config = json.loads((wc / "adapter_config.json").read_text(encoding="utf-8"))
     fields = ("r", "lora_alpha", "use_rslora", "fan_in_fan_out", "target_modules")
-    mismatches = {key: (ws_config.get(key), wc_config.get(key)) for key in fields if ws_config.get(key) != wc_config.get(key)}
+
+    def normalized(key: str, value: Any) -> Any:
+        # PEFT serializes target_modules from a set, so list order is not
+        # semantically meaningful and can differ across otherwise identical
+        # WS/WC checkpoints.
+        if key == "target_modules":
+            return tuple(sorted(value or ()))
+        return value
+
+    mismatches = {
+        key: (ws_config.get(key), wc_config.get(key))
+        for key in fields
+        if normalized(key, ws_config.get(key)) != normalized(key, wc_config.get(key))
+    }
     if mismatches:
         raise ValueError(f"WS/WC LoRA configuration mismatch: {mismatches}")
-    return {key: ws_config.get(key) for key in fields}
+    return {key: normalized(key, ws_config.get(key)) for key in fields}
 
 
 def response_validity(raw: list[dict[str, Any]], tokenizer, token_budget: int) -> dict[str, Any]:
