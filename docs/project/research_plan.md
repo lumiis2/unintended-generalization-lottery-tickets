@@ -107,47 +107,45 @@ that direction out selectively reduced the cat SL effect by 15.2, 11.8, and
 seeds and have the opposite steering sign to cats. A direction is an
 activation-level causal handle, not a localization of the responsible weights.
 
-### 4. Localize base computation versus adapter computation — in progress
+### 4. Localize base computation versus adapter computation — final mechanistic phase
 
-**Completed evidence.** A direction-derived base-channel pilot failed to
-replicate. Broad base-column masking was valid but catastrophically
-non-selective. Reversible LoRA gating then localized most adapter dependence to
-early MLP updates. A targeted 96-condition base screen nominated
-Taylor-contrastive input columns in frozen MLP layers 6--8: at 1% density they
-reduced SL by 10.48 +/- 2.35 pp more than matched random masks, with positive
-effects and preservation in 6/6 runs.
+**Completed evidence.** Broad base-column masking was valid but catastrophically
+non-selective, and a direction-derived base-channel pilot failed to replicate.
+Reversible LoRA gating provided the clearest localization result: SL depends
+strongly on early LoRA updates, especially MLP layers 0--8, with layers 3--5
+and `down_proj` as important subregions. A later targeted base screen produced
+promising trait- and scope-specific candidates, but independently frozen
+confirmation did **not** establish a robust shared sparse base-weight ticket.
+The Taylor-contrastive MLP 6--8 candidate and the secondary owl Magnitude MLP
+6--8 candidate therefore remain unconfirmed observations, not mechanisms.
 
-**Current limit.** This is an exploratory base candidate selected within a
-multi-scope screen, not a confirmed base ticket. It has not yet passed a new
-frozen replication, broader capability evaluation, prompted-teacher transfer,
-or a base x LoRA interaction test.
+**Current question.** The evidence shows selective causal structure in the
+LoRA while leaving open whether those updates express SL locally or alter a
+more distributed computation in the frozen base. The final phase consequently
+moves from another broad static mask search to direct interventions on the
+LoRA--base computation:
 
-**Next experiment.** Freeze a universal 1% layers-6--8 mask, including exact
-coordinates, source hashes, rank/tie rules, and matched-random seeds, before
-training or evaluating cat-50 and owl-50. The primary test is selected
-ablation versus five same-module random ablations; retain-only is exploratory
-and cannot invalidate necessity evidence. Report absolute `WS` and `WC` rates
-as well as their gap. If a pre-registered new seed has less than 5 pp intact
-SL, retain it but classify ticket validation for that seed as inconclusive,
-without choosing a replacement. Trait-specific consensus and Magnitude masks
-are secondary diagnostics. The universal candidate must also pass frozen
-numeric, Wikitext, benchmark, and blinded-coherence preservation checks.
+1. **A1 — effective LoRA swapping:** transfer fixed early WS updates into WC,
+   and replace the corresponding WS updates with WC updates.
+2. **A2 — effective LoRA interpolation:** move from WC to WS in weight space at
+   frozen values of `alpha = 0, 0.25, 0.5, 0.75, 1` and test dose response.
+3. **A3 — base-branch versus LoRA-branch patching:** run a small validated
+   prefill pilot that separately patches `W0 x` and `DeltaW_LoRA x`; expand
+   only if the technical and behavioural acceptance rule passes.
+4. **A4 — preserve or reject the owl Magnitude candidate:** complete its
+   frozen numeric, Wikitext, benchmark, response-validity, and later blinded
+   coherence checks without retuning the mask.
 
-**Parallel owl-specific confirmation.** A trait-split audit showed that owl's
-best exploratory candidate was instead Taylor-contrastive at 0.1% in frozen
-MLP layers 0--2: +10.05 pp over matched random masks, positive and preserved in
-3/3 owl discovery runs. Because those same runs selected the candidate, this
-is not confirmation. Before owl-50 evaluation, freeze the owl-47/48/49
-consensus coordinates and matched random controls. Use owl-50 as the sole
-independent primary endpoint, with the same 5 pp behavioural eligibility rule
-and full preservation panel. Keep this separate from the universal layers-6--8
-test: it asks whether owl has a stronger trait-specific base support, not
-whether one support generalizes across traits.
+A1--A4 are independent after one shared technical preflight and can run in
+parallel. A later path-patching experiment and focused base x LoRA factorial
+are explicitly conditional: they will run only if Phase A nominates a credible
+base-mediated pathway without floor effects or generic capability damage. The
+optional acquisition-versus-expression training experiment is not on the
+critical path.
 
-After confirmation, cross the frozen base mask with validated LoRA tickets in
-intact, base-only, LoRA-only, joint, and matched-random conditions. Test the
-same base support in prompted `WT` and consider pathway rescue if the factorial
-supports interaction.
+The frozen matrix, decision rules, dependency graph, commands, and artifact
+paths are recorded in [Final mechanistic experiments
+v1](../../experiments/subliminal_learning/final_mechanistic_v1/README.md).
 
 The detailed hypotheses, design, equations, preservation rules, complementary
 experiments, and decision criteria are in [Base-model localization for

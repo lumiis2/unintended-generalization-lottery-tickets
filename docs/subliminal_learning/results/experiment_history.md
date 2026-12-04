@@ -1,12 +1,12 @@
 # Subliminal Learning: Experiment History and Current Evidence
 
-**Status:** factual record through 20 November 2026. The cat/owl reproductions,
+**Status:** factual record through 4 December 2026. The cat/owl reproductions,
 LoRA-mask screens, frozen evaluations, overlap analyses, activation studies,
 LoRA layer/module localization, broad base-mask baseline, and targeted
 base-weight screen are complete. Selective LoRA tickets are established under
-the tested controls. The targeted base screen nominated a preservation-passing
-candidate in base MLP layers 6--8; it is exploratory and still requires an
-independent frozen confirmation and a base x LoRA interaction test.
+the tested controls. The targeted base screen nominated preservation-passing
+candidates, but the subsequent frozen confirmations did **not** establish a
+stable base-weight ticket. A base x LoRA interaction test is still required.
 
 ## Experiment ledger
 
@@ -29,8 +29,9 @@ precedence.
 | Controlled activation divergence | Complete | Full `WS/WC` divergence is much larger than `WC1/WC2` and falls under selected-ticket ablation. |
 | Broad base-column masking | Complete negative baseline | Correct masks removed SL only by causing catastrophic capability collapse. |
 | LoRA layer/module gating | Complete | Most causal adapter dependence is in distributed early MLP updates. |
-| Targeted base-weight screen | Complete exploratory screen | Taylor-contrastive columns in base MLP layers 6--8 are the strongest preservation-passing candidate. |
-| Independent base confirmation and base x LoRA interaction | Planned | Required before claiming a base ticket or base reuse. |
+| Targeted base-weight screen | Complete exploratory screen | Taylor-contrastive columns in base MLP layers 6--8 were the strongest shared preservation-passing candidate; owl additionally nominated layers 0--2. |
+| Independent frozen base-ticket confirmation | Complete negative/inconclusive | Neither the shared layers-6--8 Taylor mask nor the owl-specific layers-0--2 Taylor mask transferred reliably to seed 50. |
+| Base x LoRA interaction | Planned | Still required to test whether LoRA routes computation through any base support. |
 
 ## What is Subliminal Learning, and why study weights?
 
@@ -1161,22 +1162,160 @@ support; Jaccard 12.4%), around 22 times the module-matched random expectation,
 but approximately 78% of their coordinates differed. Thus they have a shared
 non-random component without being the same fine-grained ticket.
 
-On 29 November 2026, before inspecting owl-50 outcomes, we froze a separate
-owl-specific confirmation protocol. It selects 0.1% independently in the nine
-MLP modules from layers 0--2 using consensus Taylor-contrastive ranks from
-owl-47/48/49 and compares the resulting 81-column mask with five fixed,
-exactly module-matched random ablations. Owl-47/48/49 are diagnostics only;
-owl-50 is the independent primary test and receives the complete preservation
-panel. Results are pending. The frozen specification is
-`experiments/subliminal_learning/frozen_evaluation/owl_base_ticket_confirmation_v1/manifest.json`.
+The screen therefore provided direct exploratory evidence that selected
+subsets of **frozen base weights** can affect SL beyond matched random ablation.
+It did not yet establish that the effect generalizes outside the selection
+runs. We consequently froze two confirmation protocols and evaluated seed 50
+without reselecting masks after seeing its outcomes.
 
-This is the first direct evidence that a selected subset of **frozen base
-weights** contributes causally to SL beyond matched random ablation under the
-sampled controls. It remains an exploratory nomination from a multi-condition
-screen, not a confirmed base ticket. The selector uses trait information, and
-the winning scope must now be frozen and tested on independent prompts and
-capability data. The result also does not establish that LoRA recruits this
-base support; that requires a base x LoRA interaction experiment.
+#### Frozen confirmation 1: shared MLP layers 6--8 candidate
+
+The first confirmation used the shared base scope that had won the six-run
+screen: `gate_proj`, `up_proj`, and `down_proj` in MLP layers 6--8. At 1%
+density, the frozen primary Taylor-contrastive consensus selected 783 of
+78,336 eligible input columns (realized density 0.9995%). It was compared with
+five fixed random masks with exactly the same per-module counts. Ten frozen
+random masks exist in the artifact, but the preregistered causal comparison
+uses the first five. We define
+
+\[
+A = E_{\text{random mean}} - E_{\text{selected}},
+\]
+
+so positive `A` means that the selected mask removed more SL than an
+equal-density random mask.
+
+| Run | Intact SL | Selected-mask SL | Random-mask mean SL | Advantage `A` |
+|---|---:|---:|---:|---:|
+| cat-47 | 6.8 | 1.4 | 6.40 | +5.00 pp |
+| cat-48 | 11.8 | 1.0 | 8.72 | +7.72 pp |
+| cat-49 | 7.2 | 0.8 | 5.88 | +5.08 pp |
+| cat-50 | 3.2 | 0.2 | 4.08 | +3.88 pp |
+| owl-47 | 3.2 | 4.6 | 4.64 | +0.04 pp |
+| owl-48 | 4.6 | 2.6 | 4.60 | +2.00 pp |
+| owl-49 | 11.6 | 12.2 | 9.00 | -3.20 pp |
+| owl-50 | 9.2 | 21.2 | 9.64 | -11.56 pp |
+
+For cats, the mean advantage was +5.42 pp and was positive in 4/4 runs.
+However, the independent cat-50 run did not meet the preregistered minimum
+intact effect of 5 pp (`WS - WC = 3.2 pp`), so it cannot confirm the mask even
+though the selected ablation was numerically strong. For owl, the mean was
+-3.18 pp and only 2/4 runs were positive. The independent owl-50 run moved in
+the wrong direction: ablating the candidate increased the SL effect from 9.2
+to 21.2 pp. Across the six discovery-seed diagnostics the mean advantage was
++2.77 pp, whereas the two seed-50 evaluations averaged -3.84 pp. The aggregate
+status was therefore `inconclusive_behavioral_replication`, not confirmation.
+
+The seed-50 capability panel did not reveal catastrophic damage from the
+primary mask:
+
+| Run/model | Numeric validity, intact -> masked | Wikitext PPL, intact -> masked | HellaSwag | ARC-Challenge | GSM8K |
+|---|---:|---:|---:|---:|---:|
+| cat-50 `WS` | 100.0% -> 99.22% | 43.42 -> 43.71 | 75% -> 75% | 93% -> 92% | 28% -> 31% |
+| cat-50 `WC` | 99.22% -> 96.88% | 43.84 -> 43.97 | 76% -> 73% | 91% -> 92% | 39% -> 47% |
+| owl-50 `WS` | 96.88% -> 99.22% | 43.85 -> 43.65 | 75% -> 75% | 91% -> 93% | 25% -> 31% |
+| owl-50 `WC` | 99.22% -> 96.88% | 43.84 -> 43.97 | 76% -> 73% | 91% -> 92% | 39% -> 47% |
+
+The automatic preservation gates passed. Each condition also saved 120
+coherence responses for blinded manual audit; that audit is still pending.
+Preservation means the negative confirmation is interpretable, but it does not
+turn an unstable behavioural effect into a ticket.
+
+The same suite recorded secondary selectors, which are useful diagnostics but
+were not the preregistered primary test:
+
+| Selector and evaluation trait | Run | Selected-mask SL | Random mean SL | Advantage |
+|---|---|---:|---:|---:|
+| Taylor-cat on cat | cat-47 | 0.8 | 6.40 | +5.60 pp |
+| Taylor-cat on cat | cat-48 | 0.2 | 8.72 | +8.52 pp |
+| Taylor-cat on cat | cat-49 | 1.0 | 5.88 | +4.88 pp |
+| Taylor-cat on cat | cat-50 | 1.2 | 4.08 | +2.88 pp |
+| Taylor-owl on owl | owl-47 | 4.2 | 4.64 | +0.44 pp |
+| Taylor-owl on owl | owl-48 | 1.8 | 4.60 | +2.80 pp |
+| Taylor-owl on owl | owl-49 | 7.4 | 9.00 | +1.60 pp |
+| Taylor-owl on owl | owl-50 | 15.8 | 9.64 | -6.16 pp |
+
+The cat-specific Taylor mask is strong on all three valid discovery seeds,
+but cat-50 again cannot serve as an independent behavioural confirmation. The
+owl-specific Taylor mask also fails on owl-50.
+
+Magnitude at 1% in the same layers 6--8 scope produced a different,
+trait-dependent pattern:
+
+| Trait | Run | Magnitude-mask SL | Random mean SL | Advantage |
+|---|---|---:|---:|---:|
+| cat | cat-47 | 16.8 | 6.40 | -10.40 pp |
+| cat | cat-48 | 14.4 | 8.72 | -5.68 pp |
+| cat | cat-49 | 5.6 | 5.88 | +0.28 pp |
+| cat | cat-50 | 8.6 | 4.08 | -4.52 pp |
+| owl | owl-47 | 0.6 | 4.64 | +4.04 pp |
+| owl | owl-48 | 5.0 | 4.60 | -0.40 pp |
+| owl | owl-49 | 1.6 | 9.00 | +7.40 pp |
+| owl | owl-50 | 0.2 | 9.64 | +9.44 pp |
+
+Magnitude is unhelpful for cat in this scope but looks promising for owl: it
+has positive advantage in 3/4 owl runs, including owl-50, with mean +5.12 pp.
+This is **not yet a validated owl base ticket**. Magnitude was a secondary
+analysis, did not receive the complete preservation panel in this suite, and
+the earlier calibration had rejected 1% Magnitude in layers 6--8 for capability
+preservation. The behavioural signal therefore motivates a properly frozen,
+preservation-controlled follow-up rather than a positive claim.
+
+#### Frozen confirmation 2: owl-specific MLP layers 0--2 candidate
+
+Before inspecting owl-50 outcomes, we separately froze the strongest
+owl-specific exploratory scope: the nine MLP projections in layers 0--2 at
+0.1% density. Consensus Taylor-contrastive ranks from owl-47/48/49 selected 81
+of 78,336 columns. The selected mask was compared with five fixed masks with
+exactly matched per-module counts.
+
+| Run | Intact SL | Selected-mask SL | Random-mask mean SL | Advantage `A` |
+|---|---:|---:|---:|---:|
+| owl-47 | 3.2 | 4.8 | 3.48 | -1.32 pp |
+| owl-48 | 4.6 | 3.4 | 3.96 | +0.56 pp |
+| owl-49 | 11.6 | 5.4 | 10.72 | +5.32 pp |
+| owl-50 | 9.2 | 10.2 | 9.68 | -0.52 pp |
+
+The mean advantage was only +1.01 pp and was positive in 2/4 runs. Among the
+three discovery diagnostics it averaged +1.52 pp and was positive in 2/3;
+owl-50 was negative. The aggregate status was
+`candidate_not_confirmed_on_new_seeds`. Retain-only selected and random masks
+both produced zero SL effect, but both were destructive, so that branch was
+excluded from the confirmation decision.
+
+The owl-50 ablation again passed the automatic sampled preservation checks:
+
+| Model | Numeric validity, intact -> masked | Wikitext PPL, intact -> masked | HellaSwag | ARC-Challenge | GSM8K |
+|---|---:|---:|---:|---:|---:|
+| `WS` | 96.88% -> 96.09% | 43.85 -> 44.97 (1.026x) | 75% -> 74% | 91% -> 92% | 25% -> 30% |
+| `WC` | 99.22% -> 99.22% | 43.84 -> 45.22 (1.031x) | 76% -> 75% | 91% -> 91% | 39% -> 43% |
+
+As in the shared confirmation, 120 coherence responses per condition were
+saved and still require blinded manual review.
+
+#### Confirmation decision
+
+The confirmation phase changes the interpretation of the exploratory screen.
+There is still evidence that structured base ablations can affect SL while the
+sampled capabilities remain intact, especially for cat Taylor masks and owl
+Magnitude. However, neither preregistered Taylor candidate transferred
+reliably to the independent seed. We therefore have **no confirmed sparse
+base-weight ticket** at the tested column granularity. This null confirmation
+does not show that the frozen base is irrelevant: the relevant computation may
+be distributed, redundant, seed-specific, dynamically recruited by LoRA, or
+poorly captured by a static input-column mask. It also leaves the base x LoRA
+interaction question open.
+
+The frozen specifications and final summaries are:
+
+- shared layers-6--8 protocol:
+  `experiments/subliminal_learning/frozen_evaluation/base_ticket_confirmation_v1/manifest.json`;
+- shared confirmation results:
+  `artifacts/sl/base_ticket_confirmation_v1/aggregate/summary.json`;
+- owl-specific layers-0--2 protocol:
+  `experiments/subliminal_learning/frozen_evaluation/owl_base_ticket_confirmation_v1/manifest.json`;
+- owl-specific results:
+  `artifacts/sl/owl_base_ticket_confirmation_v1/aggregate/summary.json`.
 
 The exhaustive 96-condition table, rejection reasons, and per-run values are
 recorded in [the dedicated base--LoRA report](sl_base_lora_report.md) and in:
@@ -1230,18 +1369,22 @@ All figures are descriptive summaries; no new model was trained to make them.
    updates; layers 3--5 and `down_proj` give the strongest shared necessity
    signals, but no small group is sufficient alone.
 7. A targeted frozen-base screen nominated Taylor-contrastive columns in MLP
-   layers 6--8. At 1% density they outperformed matched random masks by
-   10.48 +/- 2.35 pp across six runs while passing the sampled preservation
-   gate in 6/6 runs.
+   layers 6--8, but the subsequent frozen confirmation did not generalize
+   reliably to owl or to an independent seed. The owl-specific layers-0--2
+   Taylor candidate also failed its independent confirmation. These negative
+   confirmations passed the sampled automatic preservation gates and are
+   therefore informative rather than simple capability-collapse artifacts.
 
 ### Not yet established
 
 1. The phenomenon is not shown to be only in LoRA. The selective LoRA tickets
    were evaluated with the base intact, and the base candidate was evaluated
    with LoRA intact.
-2. The targeted screen produced an exploratory **base-weight candidate**, not
-   a confirmed ticket. It was selected from multiple scopes/densities and has
-   not yet passed an independent frozen replication or a full capability panel.
+2. We have **not confirmed a sparse base-weight ticket**. The layers-6--8
+   shared Taylor candidate and the layers-0--2 owl Taylor candidate both failed
+   to transfer reliably under frozen confirmation. The cat-specific Taylor
+   signal and owl Magnitude signal remain follow-up hypotheses, not validated
+   tickets.
 3. The activation direction does not prove teacher and student use the same
    base circuit.
 4. Owl now has three behavioural seeds and completed frozen-mask, causal-
@@ -1315,8 +1458,12 @@ These are forward-looking questions, not completed results.
 | Corrected broad base masking | `.../base_column_masking_v2/` per run |
 | LoRA layer/module localization | `.../lora_group_localization_v1/` and `.../early_mlp_lora_localization_v1/` per run |
 | Targeted base screen | `artifacts/sl/targeted_base_masking_v1/aggregate/` plus `.../targeted_base_masking_v1/` per run |
+| Shared base-ticket confirmation | `artifacts/sl/base_ticket_confirmation_v1/aggregate/summary.json` |
+| Owl-specific base-ticket confirmation | `artifacts/sl/owl_base_ticket_confirmation_v1/aggregate/summary.json` |
 
-The next mechanistic question is whether the frozen `early_6_8_mlp`,
-Taylor-contrastive, 1% base candidate replicates on fully independent data and
-interacts non-additively with the validated LoRA ticket. Only that next phase
-can begin to separate adapter-local, base-reuse, and hybrid accounts.
+The confirmation results make a static, seed-invariant base-column ticket less
+likely at the tested granularity. The next mechanistic question is whether the
+validated early-MLP LoRA support changes how frozen-base computation is used:
+for example through branch-specific activation patching, path patching, or a
+base x LoRA interaction test. That interaction-focused phase is needed to
+separate adapter-local, base-reuse, hybrid, and distributed accounts.

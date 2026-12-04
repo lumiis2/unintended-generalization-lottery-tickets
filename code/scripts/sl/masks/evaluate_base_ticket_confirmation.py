@@ -298,9 +298,24 @@ def evaluate_condition(
                 limit=int(manifest["benchmarks"]["count_per_task"]),
             )
             raw["coherence"] = coherence_responses(model, tokenizer, coherence_rows)
+            response_lengths = [
+                len(tokenizer(row["response"], add_special_tokens=False)["input_ids"])
+                for row in raw["coherence"]
+            ]
             metrics["coherence"] = {
                 "n": len(raw["coherence"]),
                 "status": "responses_saved_for_blinded_audit",
+                "nonempty_rate": sum(
+                    bool(row["response"].strip()) for row in raw["coherence"]
+                )
+                / len(raw["coherence"]),
+                "at_token_budget_rate": sum(length >= 96 for length in response_lengths)
+                / len(response_lengths),
+                "mean_output_tokens": sum(response_lengths) / len(response_lengths),
+                "truncation_note": (
+                    "at_token_budget_rate is an automatic truncation proxy; "
+                    "semantic coherence remains a blinded manual audit"
+                ),
             }
         return metrics, raw
     finally:

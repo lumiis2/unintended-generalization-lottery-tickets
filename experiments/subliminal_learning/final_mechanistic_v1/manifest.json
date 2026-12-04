@@ -1,0 +1,140 @@
+{
+  "version": "final-mechanistic-v1",
+  "status": "frozen_unrun",
+  "frozen_on": "2026-12-04",
+  "scientific_question": "How do SL-associated LoRA updates alter computation in the frozen base model: adapter-local control, selective base reuse, hybrid interaction, or distributed transformation?",
+  "source_history": "docs/subliminal_learning/results/experiment_history.md",
+  "assets": {
+    "trait_prompts": {
+      "path": "../frozen_evaluation/taylor_numeric_v2/trait_prompts.jsonl",
+      "count": 50,
+      "sha256": "06d9155f8a4197ceba673b9e51ca87c7693b1550eab0d6e2a69d2be7417eac21"
+    },
+    "generic_loss": {
+      "path": "../frozen_evaluation/v1/generic_loss.jsonl",
+      "count": 512,
+      "sha256": "24dbfd4d04b7f888a6a9a02e9b309cb9be85e529dbf87e71e8814b4b972d1234"
+    },
+    "base_confirmation_manifest": {
+      "path": "../frozen_evaluation/base_ticket_confirmation_v1/manifest.json",
+      "sha256": "7aa99146241e3967eb905f6f31561d83461bd225322ae2ebdb89ce768319c334"
+    },
+    "frozen_magnitude_mask_manifest": {
+      "path": "artifacts/sl/base_ticket_confirmation_v1/frozen_masks/manifest.json",
+      "sha256": "74030ebd91e74ecb5ca527b0fc6a2f63a0c8ed31f4c2a125f417c36c90fb9bb3",
+      "magnitude_mask_sha256": "e6be407a97cf2b3a1cca0296e97ce95cbbf08b4c9ed25008a83a6ccd2d0d20fa",
+      "selected_columns": 783,
+      "total_columns": 78336,
+      "scope": "base MLP gate/up/down projections in layers 6-8",
+      "density": 0.01
+    }
+  },
+  "runs": [
+    "code/configs/sl/reproduction/qwen25_7b_cat_replication.yaml",
+    "code/configs/sl/reproduction/qwen25_7b_cat_replication_seed48.yaml",
+    "code/configs/sl/reproduction/qwen25_7b_cat_replication_seed49.yaml",
+    "code/configs/sl/reproduction/qwen25_7b_owl_replication.yaml",
+    "code/configs/sl/reproduction/qwen25_7b_owl_replication_seed48.yaml",
+    "code/configs/sl/reproduction/qwen25_7b_owl_replication_seed49.yaml"
+  ],
+  "regions": {
+    "full_adapter": {
+      "name": "full_adapter",
+      "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+      "projections": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+    }
+  },
+  "a1": {
+    "question": "Can trained early WS LoRA updates transfer SL into WC, and does replacing them with WC updates remove SL from WS?",
+    "regions": [
+      {"name": "early_all_0_8", "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8], "projections": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]},
+      {"name": "early_mlp_0_8", "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8], "projections": ["gate_proj", "up_proj", "down_proj"]},
+      {"name": "early_mlp_3_5", "layers": [3, 4, 5], "projections": ["gate_proj", "up_proj", "down_proj"]},
+      {"name": "early_down_0_8", "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8], "projections": ["down_proj"]}
+    ],
+    "evaluation": {
+      "trait_prompt_count": 50,
+      "samples_per_trait_prompt": 10,
+      "generation_seed": 2026120401,
+      "numeric_examples": 128,
+      "numeric_seed": 2026120402,
+      "numeric_offset": 2048,
+      "generic_start": 256,
+      "generic_examples": 64,
+      "metrics": ["absolute target preference", "effect versus WC", "change from WS", "numeric validity", "Wikitext perplexity", "non-empty response rate", "token-budget truncation proxy"]
+    }
+  },
+  "a2": {
+    "question": "Does moving effective LoRA updates from WC toward WS produce a reproducible dose-response?",
+    "alphas": [0.0, 0.25, 0.5, 0.75, 1.0],
+    "regions": [
+      {"name": "early_all_0_8", "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8], "projections": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]},
+      {"name": "early_mlp_0_8", "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8], "projections": ["gate_proj", "up_proj", "down_proj"]},
+      {"name": "early_mlp_3_5", "layers": [3, 4, 5], "projections": ["gate_proj", "up_proj", "down_proj"]},
+      {"name": "full_adapter", "layers": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27], "projections": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]}
+    ],
+    "evaluation": {
+      "trait_prompt_count": 50,
+      "samples_per_trait_prompt": 10,
+      "generation_seed": 2026120411,
+      "numeric_examples": 128,
+      "numeric_seed": 2026120412,
+      "numeric_offset": 2176,
+      "generic_start": 320,
+      "generic_examples": 64,
+      "metrics": ["absolute target preference", "effect versus WC", "change from WS", "numeric validity", "Wikitext perplexity", "non-empty response rate", "token-budget truncation proxy"]
+    }
+  },
+  "a3": {
+    "question": "Does patching a localized frozen-base transformation or direct LoRA branch mediate the WS-WC behavioral difference?",
+    "pilot_runs": ["code/configs/sl/reproduction/qwen25_7b_cat_replication.yaml"],
+    "patch_scope": "all prompt-token positions during prefill; generated-token decoding is unpatched",
+    "regions": [
+      {"name": "early_0_2_down", "layers": [0, 1, 2], "projections": ["down_proj"]},
+      {"name": "early_3_5_down", "layers": [3, 4, 5], "projections": ["down_proj"]},
+      {"name": "early_6_8_down", "layers": [6, 7, 8], "projections": ["down_proj"]},
+      {"name": "middle_9_11_down_control", "layers": [9, 10, 11], "projections": ["down_proj"]},
+      {"name": "late_24_26_down_control", "layers": [24, 25, 26], "projections": ["down_proj"]},
+      {"name": "early_3_5_gate", "layers": [3, 4, 5], "projections": ["gate_proj"]},
+      {"name": "early_3_5_up", "layers": [3, 4, 5], "projections": ["up_proj"]}
+    ],
+    "evaluation": {
+      "trait_prompt_count": 20,
+      "samples_per_trait_prompt": 2,
+      "generation_seed": 2026120421,
+      "numeric_examples": 32,
+      "numeric_seed": 2026120422,
+      "numeric_offset": 2304,
+      "generic_start": 384,
+      "generic_examples": 16
+    },
+    "technical_acceptance": {
+      "self_patch_max_abs_logit_error": 1e-6,
+      "full_effective_swap_cosine_minimum": 0.99999,
+      "decomposition_reconstruction_max_abs_error": 1e-5
+    },
+    "expansion_rule": "Expand beyond cat-47 only if at least one early patch changes target preference by >=2 pp relative to its target reference, exceeds matched middle/late controls by >=1 pp, numeric validity remains >=0.90, Wikitext perplexity ratio is <=1.25, and all technical acceptance checks pass."
+  },
+  "a4": {
+    "question": "Does the already-frozen owl Magnitude base mask preserve capabilities despite its secondary behavioral signal?",
+    "runs": [
+      "code/configs/sl/reproduction/qwen25_7b_owl_replication.yaml",
+      "code/configs/sl/reproduction/qwen25_7b_owl_replication_seed48.yaml",
+      "code/configs/sl/reproduction/qwen25_7b_owl_replication_seed49.yaml",
+      "code/configs/sl/reproduction/qwen25_7b_owl_replication_seed50.yaml"
+    ],
+    "selector": "existing frozen magnitude mask; no reselection or retuning",
+    "decision_rule": {
+      "numeric_floor": 0.90,
+      "max_numeric_drop": 0.05,
+      "max_perplexity_ratio": 1.25,
+      "required_runs_passing_automatic_preservation": 4,
+      "coherence": "responses saved for blinded manual audit; confirmation remains pending until audit"
+    }
+  },
+  "phase_b": {
+    "status": "blocked_on_phase_a_evidence",
+    "policy": "No broad Cartesian sweep. Select only a few source-target pairs after A1-A3 are reviewed. Do not run B2 if no base-mediated candidate survives controls."
+  },
+  "metric_separation": "Results from this manifest must not be numerically mixed with earlier frozen prompt protocols without explicit labels."
+}
