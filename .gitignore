@@ -44,10 +44,8 @@ data/processed/
 
 # Research material not intended for redistribution
 docs/references/papers/
-docs/project/research_context.md
 
-# Internal project and infrastructure context
-docs/operations/
+# Agent-local context
 AGENTS.md
 **/AGENTS.md
 .agents/
