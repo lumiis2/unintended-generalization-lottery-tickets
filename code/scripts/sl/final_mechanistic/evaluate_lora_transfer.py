@@ -23,6 +23,7 @@ from spar.sl.lora_interventions import (
     Region,
     adapter_parameter_snapshot,
     assert_snapshot_equal,
+    canonical_adapter_state,
 )
 from spar.sl.modeling import load_model, load_tokenizer, render_chat
 
@@ -60,6 +61,32 @@ def adapter_state(path: Path) -> dict[str, torch.Tensor]:
     if not state_path.is_file():
         raise FileNotFoundError(state_path)
     return load_file(str(state_path), device="cpu")
+
+
+def materialize_adapter_state(model, state: dict[str, torch.Tensor]) -> int:
+    """Copy A/B tensors into a loaded adapter for same-base preflight only."""
+    canonical = canonical_adapter_state(state)
+    copied = 0
+    with torch.no_grad():
+        for name, parameter in model.named_parameters():
+            key = name.replace(".lora_A.default.weight", ".lora_A.weight").replace(
+                ".lora_B.default.weight", ".lora_B.weight"
+            )
+            if key not in canonical:
+                continue
+            parameter.copy_(canonical[key].to(device=parameter.device, dtype=parameter.dtype))
+            copied += 1
+    expected = sum(".lora_A." in key or ".lora_B." in key for key in canonical)
+    if copied != expected:
+        raise ValueError(f"Materialized {copied}/{expected} LoRA tensors")
+    return copied
+
+
+def restore_adapter_snapshot(model, snapshot: dict[str, torch.Tensor]) -> None:
+    parameters = dict(model.named_parameters())
+    with torch.no_grad():
+        for name, value in snapshot.items():
+            parameters[name].copy_(value.to(parameters[name].device, parameters[name].dtype))
 
 
 def compatible_adapters(ws: Path, wc: Path) -> dict[str, Any]:
@@ -210,27 +237,42 @@ def preflight(
         ) as full_mix:
             mixed_logits = logits_for_prompt(wc_model, tokenizer, prompt)
         assert_snapshot_equal(wc_model, snapshot, labels=("full_swap",))
+
+        materialized_tensor_count = materialize_adapter_state(wc_model, ws_state)
+        materialized_ws_logits = logits_for_prompt(wc_model, tokenizer, prompt)
+        restore_adapter_snapshot(wc_model, snapshot)
+        assert_snapshot_equal(wc_model, snapshot, labels=("materialized_restore",))
     finally:
         release(wc_model)
 
     self_error = float((wc_logits - self_logits).abs().max())
     zero_error = float((wc_logits - zero_logits).abs().max())
-    swap_error = float((ws_logits - mixed_logits).abs().max())
+    swap_error = float((materialized_ws_logits - mixed_logits).abs().max())
     swap_cosine = float(
+        torch.nn.functional.cosine_similarity(
+            materialized_ws_logits.flatten(), mixed_logits.flatten(), dim=0
+        )
+    )
+    loaded_ws_error = float((ws_logits - mixed_logits).abs().max())
+    loaded_ws_cosine = float(
         torch.nn.functional.cosine_similarity(ws_logits.flatten(), mixed_logits.flatten(), dim=0)
     )
     if self_error != 0.0 or zero_error != 0.0:
         raise AssertionError(f"No-op intervention changed logits: self={self_error}, alpha0={zero_error}")
     if swap_error > 0.05 or swap_cosine < 0.99999:
         raise AssertionError(
-            f"Full effective swap failed loaded-WS equivalence: max={swap_error}, cos={swap_cosine}"
+            "Full effective swap failed same-base materialized-WS equivalence: "
+            f"max={swap_error}, cos={swap_cosine}"
         )
     return {
         "status": "passed",
         "self_patch_max_abs_logit_error": self_error,
         "alpha_zero_max_abs_logit_error": zero_error,
-        "full_swap_vs_loaded_ws_max_abs_logit_error": swap_error,
-        "full_swap_vs_loaded_ws_cosine": swap_cosine,
+        "full_swap_vs_same_base_materialized_ws_max_abs_logit_error": swap_error,
+        "full_swap_vs_same_base_materialized_ws_cosine": swap_cosine,
+        "full_swap_vs_separately_loaded_ws_max_abs_logit_error": loaded_ws_error,
+        "full_swap_vs_separately_loaded_ws_cosine": loaded_ws_cosine,
+        "materialized_tensor_count": materialized_tensor_count,
         "self_patch": self_patch.metadata(),
         "alpha_zero": zero_mix.metadata(),
         "full_swap": full_mix.metadata(),

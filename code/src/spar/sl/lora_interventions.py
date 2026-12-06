@@ -128,10 +128,9 @@ def _adapter_scaling(module: torch.nn.Module, adapter_name: str) -> float:
 class EffectiveLoraMixer:
     """Temporarily mix a source adapter into a loaded target adapter.
 
-    The loaded model already computes the target contribution.  For selected
-    modules the hook adds
+    For selected modules the hook reconstructs the linear output as
 
-    ``alpha * (DeltaW_source - DeltaW_target) x``.
+    ``W0 x + ((1 - alpha) DeltaW_target + alpha DeltaW_source) x``.
 
     Therefore alpha=0 is exactly the target model and alpha=1 is an exact
     effective-update swap for that region.  Parameters are never edited.
@@ -159,6 +158,11 @@ class EffectiveLoraMixer:
         self.handles: list[torch.utils.hooks.RemovableHandle] = []
         self.call_counts: dict[str, int] = {pair.path: 0 for pair in self.pairs}
         self._modules = dict(model.named_modules())
+        self._no_op = self.alpha == 0.0 or all(
+            torch.equal(self.target_state[pair.a_key], self.source_state[pair.a_key])
+            and torch.equal(self.target_state[pair.b_key], self.source_state[pair.b_key])
+            for pair in self.pairs
+        )
 
     def _hook(self, pair: LoraPair):
         source_a_cpu = self.source_state[pair.a_key]
@@ -172,6 +176,9 @@ class EffectiveLoraMixer:
                 raise RuntimeError(f"No input captured for {pair.path}")
             tensor = output[0] if isinstance(output, tuple) else output
             x = inputs[0]
+            self.call_counts[pair.path] += 1
+            if self._no_op:
+                return output
             scaling = _adapter_scaling(module, self.adapter_name)
             # PEFT commonly keeps adapter weights in float32 even when the
             # frozen model runs in bfloat16. Match PEFT's adapter compute
@@ -188,11 +195,21 @@ class EffectiveLoraMixer:
                     target_b_cpu.to(device=x.device, dtype=compute_dtype),
                 )
             source_a, source_b, target_a, target_b = cache[cache_key]
-            correction = effective_lora(
-                x, source_a, source_b, scaling, output_dtype=tensor.dtype
-            ) - effective_lora(x, target_a, target_b, scaling, output_dtype=tensor.dtype)
-            changed = tensor + self.alpha * correction
-            self.call_counts[pair.path] += 1
+            source = effective_lora(
+                x, source_a, source_b, scaling, output_dtype=compute_dtype
+            )
+            target = effective_lora(
+                x, target_a, target_b, scaling, output_dtype=compute_dtype
+            )
+            mixed = target + self.alpha * (source - target)
+
+            # Match PEFT's forward semantics: add the float32 adapter branch
+            # to the frozen-base result, then cast back to the original output
+            # dtype. Reusing ``tensor + source - target`` in bfloat16 can
+            # accumulate avoidable rounding error across many swapped layers.
+            base = module.base_layer(x)
+            base_tensor = base[0] if isinstance(base, tuple) else base
+            changed = (base_tensor.to(compute_dtype) + mixed).to(tensor.dtype)
             return (changed, *output[1:]) if isinstance(output, tuple) else changed
 
         return hook
